@@ -1,0 +1,15 @@
+{
+  "name": "@2p/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "start": "node src/main.ts",
+    "build": "rolldown src/main.ts --platform node --format esm --file dist/server.mjs"
+  },
+  "dependencies": {
+    "@2p/protocol": "^0.0.0",
+    "ws": "^8.23.4"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@2p/slapball",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./meta": "./src/meta.ts",
+    "./card": "./src/card.ts",
+    "./portraits": "./src/portraits.ts"
+  }
+}

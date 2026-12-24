@@ -1,0 +1,82 @@
+# 2Players
+
+Two people play quick games in the browser and chat while they play. While nobody is available, they play an AI. Live at https://2players.totest.fyi. The first game is Slapball.
+
+Read `docs/design.md` for the reasoning behind the design.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `apps/web` | React and Vite site: landing, invite, match screen, terms |
+| `apps/server` | Node WebSocket server. Pairs players and passes on connection setup, nothing else |
+| `packages/engine` | Game loop, input, WebRTC, prediction, chat, rematch. Knows nothing about any one game |
+| `packages/protocol` | Messages between browser and server, and their validation |
+| `packages/ui` | Reusable React components with no app or game knowledge |
+| `games/slapball` | The game: rules, bot, SVG art, characters |
+
+## Commands
+
+```
+npm install
+npm run dev:server   # port 8787
+npm run dev:web      # proxies /ws to the server
+npm run typecheck
+npm test
+npm run build
+```
+
+To play yourself locally, use two windows side by side. A hidden tab pauses the match.
+
+Node 24 or newer is needed to run the TypeScript server directly. In production it is bundled into one JavaScript file.
+
+## How a match works
+
+1. The player picks a game and starts against the AI at once, while searching in the background.
+2. The server pairs two players and forwards their WebRTC setup messages.
+3. The browsers connect directly. The one who waited longest is the host, side 0, on the left.
+4. The host runs the simulation at 60 steps a second and sends snapshots at 30. The guest sends inputs and predicts ahead by replaying them.
+5. Chat goes over the same direct connection. The server never sees chat or gameplay.
+
+There is no relay, so some pairs of networks cannot connect. Those players stay with the AI and the search goes on.
+
+## Rules to keep
+
+- **`step` must be deterministic.** No `Math.random`, `Date` or anything outside the state. The guest replays it, so any difference shows up as jitter.
+- **`encode` must carry everything `step` reads**, and `decode` must reject anything out of range. Adding a state field means updating both.
+- **The other player is hostile.** Validate, size-limit and rate-limit everything that arrives from a peer or a socket. Render names and chat as plain text only.
+- **Characters are looks only.** They must never change physics or hitboxes. Only append to the list, since its order is sent over the wire.
+- **The server stays out of matches.** Do not send gameplay or chat through it.
+- **Never log IP addresses, nicknames or connection details.**
+- **Online play is 18+.** AI play is open to everyone.
+- **The AI is always labelled as AI.**
+- Use erasable TypeScript only (no enums or parameter properties) and `.ts` import extensions.
+- Ask before adding a dependency. Keep landing JavaScript under 150 KB gzipped and each game under 150 KB.
+
+## Adding a game
+
+1. Create `games/<name>` exporting a `GameModule` (see `packages/engine/src/types.ts`).
+2. Add one entry to `apps/web/src/games.ts`.
+3. Add its id to `GAME_IDS` in `packages/protocol/src/index.ts`.
+
+Keep the bottom quarter of the drawing free of action. Phone buttons sit there.
+
+## Look and copy
+
+The world is an indoor sports hall: flat court blue, coloured tape lines, scoreboard numerals. All art is hand-drawn SVG with ink outlines, and the background stays pale so players and ball stand out. No gradients, glows, drop shadows, emoji, or rows of rounded cards. Copy is short and plain, with no slogans.
+
+## Checking changes
+
+Play it. Open two browsers, one at phone size with touch, and go through an AI match, being paired, scoring, chat, a rematch, and one player leaving. After changing Slapball's physics or bot, run `node games/slapball/dev/stats.ts` for balance and `node games/slapball/dev/shots.ts` to see it drawn.
+
+## Deploying
+
+Put `DEPLOY_HOST=user@host` in `.env.deploy`, which is not committed, then:
+
+```
+./scripts/deploy.sh --restart
+```
+
+The restart briefly drops anyone searching for a match. The machine hosts other sites, so test the nginx config before reloading it.
+
+Server settings: `HOST`, `PORT`, `MAX_CONNECTIONS`, `ALLOWED_ORIGINS`, and `TRUST_PROXY=1` only behind a proxy that sets `X-Real-IP`.

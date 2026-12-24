@@ -1,0 +1,952 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--court);
+  color: var(--tape-white);
+  font-family: 'Archivo Variable', 'Arial', sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+h1,
+h2 {
+  font-weight: 880;
+  font-stretch: 125%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+:focus-visible {
+  outline: 3px solid var(--tape-white);
+  outline-offset: 3px;
+}
+input:focus-visible {
+  outline: 4px solid var(--tape-yellow);
+  outline-offset: 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.wordmark {
+  font-size: 26px;
+  font-weight: 880;
+  font-stretch: 125%;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+.loading {
+  margin: 0;
+  padding: 24px;
+}
+
+/* Landing. Tape runs edge to edge and crosses, as it does on a hall floor shared by several sports. */
+.landing {
+  --edge: clamp(16px, 4.4vw, 64px);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100dvh;
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  overflow: hidden;
+}
+.landing-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: max(14px, env(safe-area-inset-top)) var(--edge) 14px;
+  border-bottom: var(--tape) solid var(--tape-white);
+}
+.landing-head h1 {
+  margin: 0;
+  font-size: clamp(24px, 3.2vw, 40px);
+}
+.landing-head .ui-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.landing-head .ui-field label {
+  margin: 0;
+  white-space: nowrap;
+}
+.landing-head .ui-field input {
+  width: 200px;
+}
+
+.picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+}
+.court {
+  display: grid;
+  overflow: hidden;
+  border-bottom: var(--tape) solid var(--tape-white);
+  container-type: inline-size;
+}
+.court + .court {
+  border-left: var(--tape) solid var(--tape-white);
+}
+.court-inner {
+  --name-size: min((100cqw - 2 * var(--edge)) / (var(--letters) * 0.625), 23dvh);
+  display: grid;
+  grid-template: 'name' auto 'art' auto 'text' auto 'cast' 1fr / minmax(0, 1fr);
+}
+.court h2 {
+  grid-area: name;
+  margin: 0;
+  padding: 0.1em var(--edge) 0.2em calc(var(--edge) - 0.03em);
+  font-size: var(--name-size);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.court-art {
+  grid-area: art;
+  position: relative;
+  border-top: var(--tape) solid var(--tape-yellow);
+}
+.court-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.court-text {
+  grid-area: text;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 20px var(--edge) 24px;
+  border-top: var(--tape) solid var(--tape-yellow);
+}
+.court-text p {
+  margin: 0 0 16px;
+  font-size: clamp(20px, 2.6cqw, 34px);
+  font-weight: 650;
+  line-height: 1.2;
+}
+.court-text .actions .ui-button {
+  min-height: 62px;
+}
+.court-text .actions .ui-button-solid {
+  flex: 0 1 190px;
+  padding: 0;
+  font-size: 26px;
+  font-weight: 850;
+}
+.court-text .actions .ui-button-line {
+  flex: none;
+  padding: 0 18px;
+}
+@container (max-width: 480px) {
+  .court-text .actions {
+    flex-wrap: nowrap;
+  }
+}
+
+/* Characters: one strip of squares, taped off like bays on the hall floor. */
+.cast {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.court .cast {
+  grid-area: cast;
+  padding: 18px var(--edge) 20px;
+  border-top: var(--tape) solid var(--tape-yellow);
+}
+.cast legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+.cast-row {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 104px));
+  gap: 6px;
+}
+.cast-tile {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 3px solid var(--tape-white);
+  background: var(--court-dark);
+  font-size: 14px;
+  cursor: pointer;
+}
+.cast-tile input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.cast-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cast-tile:has(input:checked) {
+  border-color: var(--tape-yellow);
+  background: var(--tape-yellow);
+  color: var(--ink);
+}
+.cast-tile:has(input:focus-visible) {
+  outline: 3px solid var(--tape-white);
+  outline-offset: 2px;
+}
+.cast-about {
+  min-height: 7.8em;
+  padding-top: 12px;
+}
+.cast-about p {
+  max-width: 38em;
+  margin: 0;
+}
+.cast-name {
+  font-size: 22px;
+  font-weight: 850;
+  font-stretch: 115%;
+  line-height: 1.2;
+}
+.cast-name span {
+  font-size: 16px;
+  font-weight: 600;
+  font-stretch: 100%;
+}
+.cast-lore {
+  font-size: 16px;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .court-art {
+    display: none;
+  }
+  .cast-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Wide: picture on the right, sized to what is left of the window's height. */
+@container (min-width: 900px) {
+  .court-inner {
+    grid-template: 'name name' auto 'cast art' auto 'text art' 1fr / minmax(0, 1fr) auto;
+  }
+  .court-art {
+    width: clamp(480px, (100dvh - 1.3 * var(--name-size) - 188px) * 4 / 3, 58cqw);
+  }
+  .court .cast {
+    padding-bottom: 0;
+  }
+  .court-text {
+    padding: 14px var(--edge) 28px;
+    overflow: hidden;
+  }
+  .court-text p {
+    font-size: 24px;
+  }
+  /* The tape down the picture's edge runs on past the corner, and a corner arc is marked off it. */
+  .court-art::before {
+    position: absolute;
+    top: -44px;
+    bottom: 0;
+    left: calc(var(--tape) * -1);
+    width: var(--tape);
+    background: var(--tape-yellow);
+    content: '';
+  }
+  .court-text::before {
+    position: absolute;
+    top: -150px;
+    right: -150px;
+    width: 300px;
+    height: 300px;
+    border: var(--tape) solid var(--tape-red);
+    border-radius: 50%;
+    content: '';
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .court-inner {
+    --name-size: min((50cqw - 1.5 * var(--edge)) / (var(--letters) * 0.625), 27dvh);
+    grid-template: 'name cast' auto 'text cast' 1fr / minmax(0, 1fr) 50cqw;
+  }
+  .court-art {
+    display: none;
+  }
+  .court .cast {
+    padding: 12px var(--edge) 12px 16px;
+    border-top: 0;
+    border-left: var(--tape) solid var(--tape-yellow);
+  }
+  .court-art::before,
+  .court-text::before {
+    display: none;
+  }
+  .court-text {
+    padding: 12px var(--edge) 16px;
+    border-top: 0;
+  }
+  .court-text .actions {
+    flex-wrap: nowrap;
+  }
+  .court-text .actions .ui-button {
+    min-height: 54px;
+  }
+}
+
+.landing-foot {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 8px 48px;
+  padding: 18px var(--edge) max(18px, env(safe-area-inset-bottom));
+  background: var(--court-dark);
+  font-size: 15px;
+}
+.landing-foot p {
+  max-width: 68ch;
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .landing-head {
+    align-items: end;
+    padding-bottom: 10px;
+  }
+  .landing-head h1 {
+    margin-bottom: 10px;
+  }
+  .landing-head .ui-field {
+    display: block;
+    flex: 0 1 170px;
+    min-width: 0;
+  }
+  .landing-head .ui-field label {
+    font-size: 14px;
+  }
+  .landing-head .ui-field input {
+    width: 100%;
+    height: 44px;
+  }
+  .landing-foot {
+    grid-template-columns: 1fr;
+    font-size: 14px;
+  }
+}
+
+/* Match */
+.match {
+  --gap: 24px;
+  --scoreboard-height: 72px;
+  --status-height: 68px;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: 'leave' 56px 'stage' minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100dvh;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow: hidden;
+  touch-action: manipulation;
+}
+.match[data-touch] {
+  grid-template:
+    'leave leave' 56px
+    'stage stage' minmax(0, 1fr)
+    'left right' 128px / 1fr 1fr;
+}
+.match-leave {
+  grid-area: leave;
+  align-self: center;
+  justify-self: start;
+  padding: 10px 14px;
+  margin-left: var(--gap);
+  font-weight: 700;
+}
+.stage-area {
+  grid-area: stage;
+  display: grid;
+  place-items: center;
+  margin: 0 var(--gap);
+  container-type: size;
+}
+.stage {
+  position: relative;
+  width: min(100cqw, (100cqh - var(--scoreboard-height) - var(--status-height)) * var(--ratio));
+}
+/* The pitch's own boundary tape carries on across the hall floor. */
+.stage::before,
+.stage::after {
+  position: absolute;
+  z-index: -1;
+  content: '';
+}
+.stage::before {
+  top: -100vh;
+  bottom: -100vh;
+  left: calc(var(--tape) * -1);
+  right: calc(var(--tape) * -1);
+  border: solid var(--tape-white);
+  border-width: 0 var(--tape);
+}
+.stage::after {
+  right: -100vw;
+  bottom: calc(var(--status-height) - var(--tape));
+  left: -100vw;
+  height: var(--tape);
+  background: var(--tape-yellow);
+}
+.pitch {
+  position: relative;
+  aspect-ratio: var(--ratio);
+  background: var(--court-dark);
+}
+.pitch canvas {
+  position: absolute;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pitch-banner {
+  position: absolute;
+  top: 6%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(28px, 5vw, 72px);
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 1;
+  text-align: center;
+  pointer-events: none;
+}
+.pitch-board {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 20px 28px 24px;
+  background: var(--ink);
+}
+.pitch-board p {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+}
+.pitch-board strong {
+  display: block;
+  font-size: clamp(110px, 16vw, 240px);
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 0.95;
+  color: var(--tape-yellow);
+}
+.countdown {
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.results h2 {
+  margin: 0 0 6px;
+  font-size: clamp(30px, 4.6vw, 68px);
+  outline: 0;
+  overflow-wrap: anywhere;
+}
+.results-score {
+  color: var(--tape-yellow);
+  white-space: nowrap;
+}
+.results .actions {
+  margin-top: 16px;
+}
+.pitch-bubbles {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  height: var(--status-height);
+  padding: var(--tape) 14px 0;
+}
+.status p {
+  margin: 0;
+  font-weight: 600;
+}
+.status > div {
+  display: flex;
+  gap: 8px;
+}
+.keys {
+  display: flex;
+  gap: 18px;
+  margin: 0 0 0 auto;
+  font-size: 15px;
+}
+.keys div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.keys dd {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+}
+.keys kbd {
+  min-width: 26px;
+  padding: 1px 6px;
+  border: 2px solid currentColor;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+/* A ball going back and forth between two lines. */
+.searching {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 16px;
+  border: solid var(--tape-white);
+  border-width: 0 4px;
+}
+.searching::after {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tape-yellow);
+  content: '';
+  animation: rally 0.9s linear infinite alternate;
+}
+@keyframes rally {
+  to {
+    transform: translateX(26px);
+  }
+}
+
+.ui-touch-left {
+  grid-area: left;
+  margin: 0 12px 12px var(--gap);
+}
+.ui-touch-right {
+  grid-area: right;
+  margin: 0 var(--gap) 12px 12px;
+}
+
+.match-chat {
+  grid-area: chat;
+  min-height: 0;
+}
+.match-chat .ui-chat {
+  height: 100%;
+}
+.match-chat-toggle {
+  grid-area: leave;
+  align-self: center;
+  justify-self: end;
+  min-height: 44px;
+  margin-right: var(--gap);
+  padding: 0 14px;
+  border: 3px solid currentColor;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.match-chat-toggle b {
+  margin-left: 8px;
+  padding: 0 7px;
+  background: var(--tape-yellow);
+  color: var(--ink);
+}
+
+@media (min-width: 1000px) {
+  .match[data-online] {
+    grid-template: 'leave chat' 56px 'stage chat' minmax(0, 1fr) / minmax(0, 1fr) 340px;
+  }
+  .match[data-online][data-touch] {
+    grid-template:
+      'leave leave chat' 56px
+      'stage stage chat' minmax(0, 1fr)
+      'left right chat' 128px / 1fr 1fr 340px;
+  }
+  .match-chat {
+    border-left: var(--tape) solid var(--tape-red);
+  }
+}
+
+/* Upright tablets, narrow windows, and phones played upright. */
+@media (orientation: portrait) {
+  .match {
+    --gap: 16px;
+    --board: calc((100vw - 2 * var(--gap)) / var(--ratio) + var(--scoreboard-height) + var(--status-height));
+    grid-template: 'leave' 56px 'stage' var(--board) '.' 1fr / minmax(0, 1fr);
+  }
+  .match[data-touch] {
+    grid-template: 'leave leave' 56px 'stage stage' var(--board) 'left right' minmax(120px, 1fr) / 1fr 1fr;
+  }
+  .match[data-online] {
+    grid-template: 'leave' 56px 'stage' var(--board) 'chat' minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .match[data-online][data-touch] {
+    grid-template:
+      'leave leave' 56px
+      'stage stage' var(--board)
+      'left right' 132px
+      'chat chat' minmax(0, 1fr) / 1fr 1fr;
+  }
+  .ui-touch {
+    max-height: 200px;
+    align-self: end;
+    height: 100%;
+  }
+  .match-chat {
+    border-top: var(--tape) solid var(--tape-red);
+  }
+  /* The on-screen keyboard leaves too little room for everything, so chat sits on top while typing. */
+  .match[data-touch] .match-chat:has(form input:focus) {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    height: 230px;
+  }
+}
+
+@media (max-width: 480px) {
+  .match {
+    --scoreboard-height: 54px;
+  }
+  .ui-scoreboard-name {
+    padding: 0 10px;
+  }
+  .ui-scoreboard-score {
+    min-width: 1.05em;
+  }
+  .ui-scoreboard-clock {
+    min-width: 3em;
+  }
+  .ui-touch-button {
+    font-size: 16px;
+  }
+  .results {
+    padding: 12px 14px 14px;
+  }
+  .results .actions {
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .results .ui-button {
+    padding: 0 10px;
+    font-size: 15px;
+  }
+}
+
+/* Phones on their side. The pitch takes the full height, and the buttons lie over its bottom
+   quarter, which games keep to bare floor so nothing in play is ever covered. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .match,
+  .match[data-online],
+  .match[data-touch],
+  .match[data-online][data-touch] {
+    --tape: 5px;
+    --scoreboard-height: 44px;
+    --floor: min(88px, (100dvh - var(--scoreboard-height) - env(safe-area-inset-bottom)) * 0.232);
+    --thumb: clamp(180px, 28vw, 240px);
+    --left: max(8px, env(safe-area-inset-left));
+    --right: max(8px, env(safe-area-inset-right));
+    grid-template: 'stage' minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .match::before {
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--scoreboard-height);
+    background: var(--ink);
+    content: '';
+  }
+  .stage-area {
+    place-items: start center;
+    margin: 0;
+  }
+  .stage {
+    width: min(100cqw, (100cqh - var(--scoreboard-height)) * var(--ratio));
+  }
+  .stage::after {
+    display: none;
+  }
+  .ui-scoreboard {
+    padding: 0 76px;
+  }
+  .match-leave,
+  .match-chat-toggle {
+    position: absolute;
+    top: 0;
+    z-index: 1;
+    min-height: 44px;
+    padding: 0 10px;
+    line-height: 44px;
+  }
+  .match-leave {
+    left: calc(var(--left) - 6px);
+    margin: 0;
+  }
+  .match-chat-toggle {
+    right: calc(var(--right) - 6px);
+    margin: 0;
+    border: 0;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+  .ui-touch {
+    position: absolute;
+    bottom: calc(env(safe-area-inset-bottom) + 4px);
+    width: var(--thumb);
+    height: calc(var(--floor) - 4px);
+    margin: 0;
+  }
+  .ui-touch-left {
+    left: var(--left);
+  }
+  .ui-touch-right {
+    right: var(--right);
+  }
+  .match-chat {
+    position: fixed;
+    top: 0;
+    right: 0;
+    z-index: 2;
+    width: min(340px, 60vw);
+    height: 100dvh;
+    padding-right: env(safe-area-inset-right);
+    border-left: var(--tape) solid var(--tape-red);
+    background: var(--court-dark);
+  }
+  .pitch-board {
+    top: 0;
+    bottom: 24.2%;
+    padding: 14px 18px;
+  }
+  .status,
+  .pitch-bubbles {
+    position: fixed;
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom) + 4px);
+    left: calc(var(--left) + var(--thumb) + 8px);
+    right: calc(var(--right) + var(--thumb) + 8px);
+  }
+  .match:not([data-touch]) .status {
+    left: 20vw;
+    right: 20vw;
+  }
+  .status {
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    gap: 0 10px;
+    height: calc(var(--floor) - 4px);
+    padding: 0 8px;
+    background: var(--ink);
+    font-size: 15px;
+    line-height: 1.15;
+    text-align: center;
+  }
+  .status:empty {
+    display: none;
+  }
+  .status-ask {
+    flex-wrap: nowrap;
+  }
+  /* Yellow next to the thumbs means "pressed" here. */
+  .status-ask .ui-button-solid {
+    background: var(--tape-white);
+  }
+  .status .ui-button {
+    min-height: 44px;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+  .status .ui-button-text {
+    min-height: 34px;
+  }
+  .status .keys {
+    display: none;
+  }
+  .ui-bubbles p:not(:last-child) {
+    display: none;
+  }
+  .ui-bubbles {
+    justify-items: center;
+  }
+}
+
+@media (max-width: 1100px) {
+  .status .keys {
+    display: none;
+  }
+}
+
+.rotate {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 24px;
+  background: var(--court);
+}
+.rotate svg {
+  width: 150px;
+}
+.rotate h2 {
+  margin: 28px 0 10px;
+  font-size: 34px;
+}
+.rotate p {
+  margin: 0 0 22px;
+}
+.rotate .actions {
+  align-items: center;
+  gap: 22px;
+}
+
+/* Terms, invite and small pages */
+.terms,
+.plain,
+.invite {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  padding: 24px clamp(20px, 6vw, 88px) 64px;
+  overflow: hidden;
+}
+.terms > * {
+  max-width: 64ch;
+}
+.terms h1,
+.plain h1 {
+  margin: 56px 0 24px;
+  font-size: clamp(38px, 7vw, 76px);
+}
+.terms h2 {
+  margin: 40px 0 8px;
+  font-size: 23px;
+  letter-spacing: 0;
+}
+.terms p {
+  margin: 0 0 12px;
+}
+.terms .placeholder-note {
+  padding: 14px 18px;
+  background: var(--tape-yellow);
+  color: var(--ink);
+}
+.invite header {
+  margin: 0 calc(clamp(20px, 6vw, 88px) * -1);
+  padding: 0 clamp(20px, 6vw, 88px) 18px;
+  border-bottom: var(--tape) solid var(--tape-white);
+}
+/* A goal area and its arc, running off the right of the hall. */
+.invite::before,
+.invite::after {
+  position: absolute;
+  z-index: -1;
+  border: var(--tape) solid var(--tape-yellow);
+  content: '';
+}
+.invite::before {
+  top: 24vh;
+  right: calc(var(--tape) * -1);
+  width: 17vw;
+  height: 62vh;
+}
+.invite::after {
+  top: 3vh;
+  right: -52vh;
+  width: 104vh;
+  height: 104vh;
+  border-color: var(--tape-red);
+  border-radius: 50%;
+}
+.invite form {
+  position: relative;
+  max-width: 560px;
+  margin-top: clamp(24px, 9vh, 110px);
+}
+.invite h1 {
+  margin: 0 0 28px;
+  font-size: clamp(36px, 6vw, 64px);
+}
+.invite form > * {
+  margin-bottom: 20px;
+}
+.small {
+  font-size: 15px;
+}
+
+@media (max-width: 1100px) {
+  .invite::before,
+  .invite::after {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .invite {
+    padding-top: 12px;
+    padding-bottom: 20px;
+  }
+  .invite header {
+    padding-bottom: 10px;
+  }
+  .invite form {
+    max-width: none;
+    margin-top: 18px;
+  }
+  .invite h1 {
+    margin-bottom: 14px;
+    font-size: 32px;
+  }
+  .invite form > * {
+    margin-bottom: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .searching::after {
+    left: 13px;
+    animation: none;
+  }
+  .ui-button:active {
+    transform: none;
+  }
+}

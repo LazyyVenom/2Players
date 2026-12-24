@@ -1,0 +1,53 @@
+import { useEffect, useState } from 'react'
+import type { GameEntry } from './games.ts'
+import { loadCharacter, saveCharacter } from './storage.ts'
+
+/** The choice is saved at once and read again when a match starts. */
+export function CharacterPicker({ game }: { game: GameEntry }) {
+  const { meta } = game
+  const [picked, setPicked] = useState(() => loadCharacter(meta))
+  const [portraits, setPortraits] = useState<string[]>([])
+  useEffect(() => {
+    let current = true
+    // Without pictures the names still work.
+    game.portraits?.().then((p) => current && setPortraits(p), () => {})
+    return () => {
+      current = false
+    }
+  }, [game])
+
+  if (!meta.characters) return null
+  const chosen = meta.characters[picked]!
+  return (
+    <fieldset className="cast">
+      <legend>Play as</legend>
+      <div className="cast-row">
+        {meta.characters.map((c, i) => (
+          <label key={c.id} className="cast-tile">
+            <input
+              type="radio"
+              name={`cast-${meta.id}`}
+              checked={i === picked}
+              aria-label={`${c.name}. ${c.title}`}
+              onChange={() => {
+                setPicked(i)
+                saveCharacter(meta, i)
+              }}
+            />
+            {portraits[i] ? (
+              <img src={`data:image/svg+xml,${encodeURIComponent(portraits[i])}`} alt="" />
+            ) : (
+              <span aria-hidden="true">{c.name.split(' ')[0]}</span>
+            )}
+          </label>
+        ))}
+      </div>
+      <div className="cast-about" aria-live="polite">
+        <p className="cast-name">
+          {chosen.name} <span>{chosen.title}</span>
+        </p>
+        <p className="cast-lore">{chosen.lore}</p>
+      </div>
+    </fieldset>
+  )
+}
