@@ -133,14 +133,31 @@ input:focus-visible {
   text-align: left;
   cursor: pointer;
 }
+/* A yellow disc with the character standing in it: clipped by the ring below, free above. */
 .me-picture {
+  position: relative;
   flex: none;
-  width: 48px;
-  height: 48px;
+  width: 68px;
+  height: 68px;
+  margin: -10px 0;
+}
+.me-picture::before {
+  position: absolute;
+  bottom: 0;
+  left: 8px;
+  width: 52px;
+  height: 52px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
   background: var(--tape-yellow);
+  content: '';
 }
 .me-picture img {
-  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  clip-path: path('M0 0H68V42H57A23 23 0 0 1 11 42H0Z');
 }
 .me-name {
   display: block;
@@ -286,6 +303,9 @@ input:focus-visible {
     padding-top: max(8px, env(safe-area-inset-top));
     padding-bottom: 8px;
   }
+  .me-picture {
+    zoom: 0.82;
+  }
   .feature:only-child {
     max-height: none;
   }
@@ -309,8 +329,7 @@ input:focus-visible {
     padding-bottom: 5px;
   }
   .me-picture {
-    width: 44px;
-    height: 44px;
+    zoom: 0.72;
   }
   .feature {
     min-height: 210px;
