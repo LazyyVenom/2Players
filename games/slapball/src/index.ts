@@ -4,7 +4,7 @@ import { draw, loadArt } from './draw.ts'
 import type { Art } from './draw.ts'
 import { interpolate } from './interpolate.ts'
 import { slapballMeta } from './meta.ts'
-import { createState, hud, result, step } from './sim.ts'
+import { createState, heads, hud, result, skip, step } from './sim.ts'
 import { cloneState, decode, encode } from './state.ts'
 import type { State } from './state.ts'
 
@@ -21,6 +21,8 @@ export const slapball: GameModule<State, Art> = {
   createBot,
   hud,
   result,
+  skip,
+  heads,
 }
 
 export default slapball

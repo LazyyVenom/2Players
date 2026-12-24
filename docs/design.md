@@ -143,8 +143,9 @@ Phone in landscape (portrait shows a rotate prompt during matches):
 +------------------------------------------+
 ```
 
-- Phone: chat opens over part of the pitch; new messages show as short bubbles.
-- Desktop: chat sits beside the pitch. Typing in chat does not move the player.
+- During a match, messages appear above the character who sent them. The message box and four quick messages sit in one row under the pitch; on touch screens they open over the top of it.
+- After a match, the whole conversation opens in a panel beside the result, keeping anything half typed. Enter jumps to the message box; Escape or sending goes back to the game. Typing does not move the player.
+- Skip and pause work against the AI only. After a match or a skip, the server avoids pairing the same two again for 20 seconds.
 - Landing page: responsive grid of game cards.
 
 ## Chat

@@ -1,19 +1,22 @@
 import type { Dispatch } from 'react'
-import type { GameMeta } from '@2p/engine'
 import { Button } from '@2p/ui'
 import type { FlowEvent, FlowState } from './flow.ts'
 
 interface Props {
   state: FlowState
-  meta: GameMeta
   touch: boolean
+  onKeys: () => void
   dispatch: Dispatch<FlowEvent>
   onAdult: (adult: boolean) => void
 }
 
 /** The line under the pitch: what is happening online, and what the player can do about it. */
-export function Status({ state, meta, touch, dispatch, onAdult }: Props) {
-  if (state.match) return <div className="status">{!touch && <Keys meta={meta} />}</div>
+export function Status({ state, touch, onKeys, dispatch, onAdult }: Props) {
+  const keys = !touch && (
+    <Button look="text" className="status-keys" onClick={onKeys}>
+      Keys <kbd aria-hidden="true">?</kbd>
+    </Button>
+  )
 
   if (state.adult === null && state.intent.kind === 'public') {
     return (
@@ -35,7 +38,7 @@ export function Status({ state, meta, touch, dispatch, onAdult }: Props) {
         <Button look="text" onClick={() => dispatch({ type: 'ask-age' })}>
           Play online
         </Button>
-        {!touch && <Keys meta={meta} />}
+        {keys}
       </div>
     )
   }
@@ -46,7 +49,7 @@ export function Status({ state, meta, touch, dispatch, onAdult }: Props) {
       {busy && <span className="searching" aria-hidden="true" />}
       <p role="status">{describe(state)}</p>
       <Action state={state} dispatch={dispatch} />
-      {!touch && <Keys meta={meta} />}
+      {keys}
     </div>
   )
 }
@@ -83,25 +86,5 @@ function Action({ state, dispatch }: Pick<Props, 'state' | 'dispatch'>) {
     <Button look="text" onClick={() => dispatch({ type: 'play-friend' })}>
       Play a friend
     </Button>
-  )
-}
-
-const KEY_NAMES: Record<string, string> = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' }
-const keyName = (code: string) => KEY_NAMES[code] ?? code.replace(/^Key/, '')
-
-function Keys({ meta }: { meta: GameMeta }) {
-  return (
-    <dl className="keys">
-      {meta.controls.map((c) => (
-        <div key={c.button}>
-          <dt>{c.label}</dt>
-          <dd>
-            {c.keys.map((k) => (
-              <kbd key={k}>{keyName(k)}</kbd>
-            ))}
-          </dd>
-        </div>
-      ))}
-    </dl>
   )
 }

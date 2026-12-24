@@ -15,6 +15,9 @@ export interface Connection {
 }
 export type Connect = (o: ConnectOptions) => Connection
 
+/** Raise this when the messages between browsers change. Pages of different versions then never hear
+ *  each other, so an old tab fails to connect instead of playing a broken match. */
+const PEER_VERSION = 1
 const MAX_BUFFERED = 65_536
 /** Lets the goodbye message leave before the connection is torn down. */
 const CLOSE_DELAY_MS = 300
@@ -30,8 +33,8 @@ const MESSAGE_BURST = 3000
 /** Connects one pair. The host's first reliable message carries the seed; the guest waits for it. */
 export const connect: Connect = (o) => {
   const pc = new RTCPeerConnection({ iceServers: o.iceServers })
-  const state = pc.createDataChannel('state', { negotiated: true, id: 0, ordered: false, maxRetransmits: 0 })
-  const events = pc.createDataChannel('events', { negotiated: true, id: 1 })
+  const state = pc.createDataChannel('state', { negotiated: true, id: PEER_VERSION * 2, ordered: false, maxRetransmits: 0 })
+  const events = pc.createDataChannel('events', { negotiated: true, id: PEER_VERSION * 2 + 1 })
   state.binaryType = events.binaryType = 'arraybuffer'
 
   let link: PeerLink | null = null

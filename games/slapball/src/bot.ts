@@ -1,7 +1,6 @@
 import { Button } from '../../../packages/engine/src/types.ts'
 import type { Input, Side } from '../../../packages/engine/src/types.ts'
-import { BALL_G, FLOOR_BOUNCE } from './sim.ts'
-import { BALL_R, FLOOR, HALF_W, MAX_BALL, Phase, facing } from './state.ts'
+import { BALL_R, FEEL, FLOOR, HALF_W, Phase, facing } from './state.ts'
 import type { State } from './state.ts'
 
 const DELAY = 18
@@ -74,18 +73,18 @@ export function createBot(seed: number): (s: State, side: Side) => Input {
     const deciding = --think <= 0
     const steps = deciding ? DELAY + LOOKAHEAD : DELAY + 4
     for (let k = 1; k <= steps; k++) {
-      bvh -= BALL_G * dt
+      bvh -= FEEL.gravity * dt
       bx += bvx * dt
       bh += bvh * dt
       if (bh < BALL_R) {
         bh = BALL_R
-        bvh = bvh > -45 ? 0 : -bvh * FLOOR_BOUNCE
+        bvh = bvh > -45 ? 0 : -bvh * FEEL.floor
       }
       if (Math.abs(bx) > HALF_W - BALL_R) {
         bx = bx < 0 ? BALL_R - HALF_W : HALF_W - BALL_R
-        bvx *= -0.8
+        bvx *= -FEEL.wall
       }
-      bvx = Math.max(-MAX_BALL, Math.min(MAX_BALL, bvx))
+      bvx = Math.max(-FEEL.top, Math.min(FEEL.top, bvx))
       if (k === DELAY + 4) { nowX = bx; nowH = bh; nowVx = bvx; nowVh = bvh }
       if (k > DELAY && meetK < 0 && bh < 175 && bvh < 80 && Math.abs(bx - 40 - x) < 30 + (k - DELAY) * 4.4) {
         meetX = bx

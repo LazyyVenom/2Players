@@ -28,7 +28,7 @@ export function createOnlineSession(o: {
 export function sameView(a: MatchView, b: MatchView): boolean {
   return a.hud.score[0] === b.hud.score[0] && a.hud.score[1] === b.hud.score[1] &&
     Math.ceil(a.hud.secondsLeft) === Math.ceil(b.hud.secondsLeft) && a.hud.banner === b.hud.banner &&
-    a.paused === b.paused && a.result?.winner === b.result?.winner
+    a.paused === b.paused && a.hud.characters?.join() === b.hud.characters?.join() && a.result?.winner === b.result?.winner
 }
 
 function run<S>(
@@ -86,6 +86,13 @@ function run<S>(
       views.clear()
     },
     setTouchInput: (input) => buttons.setTouch(input),
+    togglePause: () => match.togglePause?.(),
+    skip: () => match.skip?.(),
+    heads() {
+      const { width, height } = game.meta
+      const at = game.heads?.(match.curr)
+      return at ? [{ x: at[0].x / width, y: at[0].y / height }, { x: at[1].x / width, y: at[1].y / height }] : null
+    },
     /** Also reports the current view straight away. */
     subscribe(fn) {
       fn(view)

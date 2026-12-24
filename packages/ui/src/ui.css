@@ -2,6 +2,7 @@
   --court: #1f5fa8;
   --court-dark: #15457d;
   --ink: #0b1c33;
+  --paper: #fbf4e3;
   --tape-white: #fff;
   --tape-yellow: #f4c20d;
   --tape-red: #d8392b;
@@ -148,46 +149,74 @@
   outline-color: var(--court);
 }
 
-/* Scoreboard */
-.ui-scoreboard {
-  position: relative;
-  background: var(--ink);
-  color: var(--tape-white);
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 0.4em;
+  border: 2px solid currentColor;
+  font: inherit;
+  font-size: 0.78em;
+  font-weight: 750;
+  line-height: 1.45;
+  text-align: center;
 }
+.ui-button kbd {
+  margin-left: 9px;
+}
+
+/* Scoreboard */
 .ui-scoreboard-row {
+  --size: var(--scoreboard-height, 52px);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+  grid-template-columns: var(--size) minmax(0, 1fr) auto auto auto minmax(0, 1fr) var(--size);
   align-items: center;
-  height: var(--scoreboard-height, 72px);
+  height: var(--size);
+}
+.ui-scoreboard-picture {
+  height: var(--size);
+  background: var(--tape-red);
+}
+.ui-scoreboard-picture:last-child {
+  background: var(--tape-yellow);
+  transform: scaleX(-1);
+}
+.ui-scoreboard-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .ui-scoreboard-name {
+  max-width: 11em;
   padding: 0 0.7em;
   overflow: hidden;
-  font-size: calc(var(--scoreboard-height, 72px) * 0.32);
-  font-weight: 700;
-  font-stretch: 112%;
+  font-weight: 750;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ui-scoreboard-name:last-child {
+.ui-scoreboard-score ~ .ui-scoreboard-name {
   text-align: right;
 }
 .ui-scoreboard-score,
 .ui-scoreboard-clock {
   font-variant-numeric: tabular-nums;
-  font-weight: 850;
+  font-weight: 890;
   font-stretch: 125%;
   line-height: 1;
   text-align: center;
 }
 .ui-scoreboard-score {
   min-width: 1.35em;
-  color: var(--tape-yellow);
-  font-size: calc(var(--scoreboard-height, 72px) * 0.72);
+  font-size: calc(var(--size) * 0.92);
 }
 .ui-scoreboard-clock {
-  min-width: 3.9em;
-  font-size: calc(var(--scoreboard-height, 72px) * 0.4);
+  min-width: 3.4em;
+  padding: 0.38em 0;
+  background: var(--ink);
+  color: var(--tape-white);
+  font-size: calc(var(--size) * 0.42);
+}
+.ui-scoreboard-clock[data-late] {
+  background: var(--tape-red);
 }
 
 /* Chat */
@@ -195,51 +224,87 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--court-dark);
-  color: var(--tape-white);
+  background: var(--tape-white);
+  color: var(--ink);
 }
 .ui-chat header {
   display: flex;
   align-items: center;
   padding: 8px 8px 8px 16px;
+  border-bottom: 3px solid var(--ink);
 }
 .ui-chat h2 {
   flex: 1;
   margin: 0;
   overflow: hidden;
-  font-size: 20px;
-  font-weight: 800;
-  font-stretch: 116%;
+  font-size: 21px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .ui-chat-list {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
   min-height: 0;
-  padding: 4px 16px 12px;
+  padding: 14px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+.ui-chat-list > :first-child {
+  margin-top: auto;
+}
 .ui-chat-line {
-  margin: 0 0 8px;
+  flex: none;
+  max-width: 85%;
+  margin: 0;
+  padding: 7px 12px;
   overflow: hidden; /* glyphs taller or wider than their line stay inside their own message */
+  background: #e6eaee;
   overflow-wrap: anywhere;
 }
-.ui-chat-line b {
-  font-weight: 750;
-}
-.ui-chat-me b {
-  color: var(--tape-yellow);
+.ui-chat-me {
+  align-self: flex-end;
+  background: var(--tape-yellow);
 }
 .ui-chat-note {
-  margin: 0 0 8px;
+  margin: 0;
+  color: #44546a;
 }
 .ui-chat-closed {
-  padding: 12px 16px;
+  padding: 14px 16px;
+  border-top: 3px solid var(--ink);
 }
-.ui-chat form {
+.ui-chat-quick {
   display: flex;
   flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 14px 14px;
+}
+.ui-chat-quick button {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  background: var(--tape-white);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ui-chat-quick kbd {
+  margin-left: 5px;
+}
+.ui-chat-quick button:active {
+  background: var(--tape-yellow);
+}
+.ui-chat form {
+  position: relative;
+  display: flex;
+  border-top: 3px solid var(--ink);
 }
 .ui-chat form input {
   flex: 1;
@@ -248,30 +313,27 @@
   padding: 0 18px;
 }
 .ui-chat form p {
-  flex-basis: 100%;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
   margin: 0;
-  padding: 8px 16px;
+  padding: 8px 12px;
+  background: var(--ink);
+  color: var(--tape-white);
+  font-size: 15px;
 }
-
-.ui-bubbles {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
+.ui-chat-hint {
+  align-self: center;
+  padding: 0 12px;
+  background: var(--tape-white);
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
   pointer-events: none;
 }
-.ui-bubbles p {
-  display: -webkit-box;
-  max-width: 280px;
-  margin: 0;
-  padding: 6px 10px;
-  overflow: hidden;
-  background: var(--tape-white);
-  color: var(--ink);
-  font-size: 15px;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+.ui-chat form:focus-within .when-idle,
+.ui-chat form:not(:focus-within) .when-typing {
+  display: none;
 }
 
 /* TouchControls */
@@ -293,9 +355,9 @@
   place-items: center;
   min-width: 56px;
   min-height: 56px;
-  border: 4px solid var(--tape-white);
-  background: var(--court-dark);
-  color: var(--tape-white);
+  border: 3px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
   font-size: 20px;
   font-weight: 800;
   font-stretch: 116%;
@@ -308,7 +370,6 @@
   height: 38px;
 }
 .ui-touch-button[data-held] {
-  border-color: var(--tape-yellow);
   background: var(--tape-yellow);
   color: var(--ink);
 }

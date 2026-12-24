@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { flushSync } from 'react-dom'
 import {
   Button as Bit,
   createAiSession,
@@ -9,17 +10,24 @@ import {
   type MatchView,
 } from '@2p/engine'
 import { LIMITS } from '@2p/protocol'
-import { Button, ChatBubbles, ChatPanel, Scoreboard, TouchControls, type TouchButton } from '@2p/ui'
+import { Button, ChatPanel, Scoreboard, TouchControls, type TouchButton } from '@2p/ui'
+import { svgUrl, usePortraits } from '../CharacterPicker.tsx'
 import { findGame } from '../games.ts'
-import { Link } from '../router.tsx'
+import { Link, navigate } from '../router.tsx'
 import { loadCharacter } from '../storage.ts'
 import { InviteDialog, ProblemDialog } from './dialogs.tsx'
 import type { Intent } from './flow.ts'
+import { HeadBubbles } from './HeadBubbles.tsx'
+import { KeysDialog } from './KeysDialog.tsx'
 import { Pitch } from './Pitch.tsx'
 import { Results } from './Results.tsx'
 import { Status } from './Status.tsx'
+import { useKeys } from './useKeys.ts'
 import { useMatch } from './useMatch.ts'
-import { useMedia, useVisibleHeight } from './useMedia.ts'
+import { useMedia } from './useMedia.ts'
+
+const QUICK = ['Nice one', 'Lucky', 'Oops', 'Again?'] as const
+const TWICE_MS = 2000
 
 const ICONS: Record<number, TouchButton['icon']> = { [Bit.Left]: 'left', [Bit.Right]: 'right' }
 
@@ -33,6 +41,7 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
   const { phase, match } = state
   const online = match !== null
   const [character] = useState(() => loadCharacter(meta))
+  const portraits = usePortraits(entry)
 
   const [game, setGame] = useState<GameModule<any, any> | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -70,32 +79,77 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
   // The first AI match waits for the invite dialog, since the player opened that and not the match.
   const running = phase === 'online' || (phase === 'ai' && !askToRotate && !(state.inviteOpen && matchNo === 1))
 
+  const over = state.outcome !== null
+  const peer = match?.peer
+  const [theirCharacter, setTheirCharacter] = useState<number | null>(null)
+  useEffect(() => {
+    setTheirCharacter(null)
+    if (!peer || !meta.characters) return
+    peer.sendCharacter(character)
+    return peer.onCharacter(setTheirCharacter)
+  }, [peer])
+
+  // On touch screens the message box stays away until asked for. After the match, chat is always there.
   const [chatOpen, setChatOpen] = useState(false)
-  const chatBeside = useMedia('(min-width: 1000px) and (min-height: 501px), (orientation: portrait)')
+  const chatShown = online && (over || chatOpen || !touch)
   const chatInput = useRef<HTMLInputElement>(null)
-  const visible = useVisibleHeight(online && chatOpen && !chatBeside)
   const [readUpTo, setReadUpTo] = useState(0)
   const lastId = chat.lines.at(-1)?.id ?? 0
-  const chatShown = online && (chatBeside || chatOpen)
   useEffect(() => {
     if (!online) {
       setChatOpen(false)
       setReadUpTo(0)
     } else if (chatShown) setReadUpTo(lastId)
   }, [online, chatShown, lastId])
+  useEffect(() => setChatOpen(false), [matchNo])
   const unread = chat.lines.filter((l) => l.from === 'them' && l.id > readUpTo).length
+  function openChat() {
+    flushSync(() => setChatOpen(true))
+    chatInput.current?.focus()
+  }
 
+  const [keysOpen, setKeysOpen] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+  const pressed = useRef({ what: '', at: 0 })
   useEffect(() => {
-    if (!online) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || (e.target !== document.body && e.target !== document.documentElement)) return
-      e.preventDefault()
-      setChatOpen(true)
-      requestAnimationFrame(() => chatInput.current?.focus())
+    if (!note) return
+    const timer = setTimeout(() => setNote(null), TWICE_MS)
+    return () => clearTimeout(timer)
+  }, [note])
+  /** For keys that end a match, where one slip should not be enough. */
+  function twice(what: string, act: () => void) {
+    const now = performance.now()
+    if (pressed.current.what === what && now - pressed.current.at < TWICE_MS) {
+      pressed.current.what = ''
+      setNote(null)
+      return act()
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [online])
+    pressed.current = { what, at: now }
+    setNote(what)
+  }
+
+  const paused = view?.paused === 'self'
+  const findAnother = () => dispatch({ type: 'find-anyone' })
+  const playAgain = () => dispatch({ type: 'play-ai-again' })
+  const rematch = over && !state.opponentGone && state.rematch !== 'asked' ? askRematch : undefined
+  const quick = QUICK.map((text, i) => [i + 1, () => void (chat.send(text) || setNote('Not sent. Wait a moment'))])
+  useKeys({
+    '?': () => setKeysOpen(true),
+    f: () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch(() => {}),
+    escape: () => twice('Press Esc again to leave', () => navigate('/')),
+    ...(online
+      ? {
+          enter: state.opponentGone ? undefined : openChat,
+          n: phase === 'online' ? () => twice('Press N again to skip this player', findAnother) : findAnother,
+          r: rematch,
+          ...(state.opponentGone ? {} : Object.fromEntries(quick)),
+        }
+      : {
+          enter: over ? playAgain : () => session.current?.skip(),
+          p: running && !over ? () => session.current?.togglePause() : undefined,
+          r: playAgain,
+        }),
+  })
 
   // Online matches have already had their 3-2-1, so the game's own is not shown on top of it.
   const banner = running && !state.outcome && !(online && /^\d$/.test(view?.hud.banner ?? '')) ? view?.hud.banner : null
@@ -104,28 +158,48 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
   const themName = match?.opponent ?? 'AI'
   const names = mySide === 0 ? ['You', themName] : [themName, 'You']
   const score = view?.hud.score ?? [0, 0]
+  // In play the game knows who is who. Before that only the players themselves do.
+  const mine = mySide === 0 ? [character, theirCharacter] : [theirCharacter, character]
+  const cast = phase === 'countdown' ? mine : (view?.hud.characters ?? mine)
+  const picture = (index: number | null | undefined) => {
+    const svg = index == null ? undefined : portraits[index]
+    return svg && svgUrl(svg)
+  }
 
   return (
     <main
       className="match"
       data-online={online || undefined}
       data-touch={touch || undefined}
+      data-over={over || undefined}
       style={{ '--ratio': meta.width / meta.height } as CSSProperties}
     >
       <h1 className="ui-sr">
         {meta.name}, you against {online ? themName : 'the AI'}
       </h1>
-      <Link className="match-leave" href="/">
-        Leave
-      </Link>
+      <header className="match-top">
+        <Link className="match-leave" href="/">
+          Leave
+        </Link>
+        <Scoreboard
+          left={{ name: names[0]!, score: score[0], picture: picture(cast[0]) }}
+          right={{ name: names[1]!, score: score[1], picture: picture(cast[1]) }}
+          secondsLeft={view?.hud.secondsLeft ?? 0}
+        />
+        {online && touch && !over && (
+          <button
+            type="button"
+            className="match-chat-toggle"
+            aria-expanded={chatOpen}
+            onClick={() => (chatOpen ? setChatOpen(false) : openChat())}
+          >
+            Chat{unread > 0 && <b aria-label={`${unread} unread`}>{unread}</b>}
+          </button>
+        )}
+      </header>
 
       <div className="stage-area">
         <div className="stage">
-          <Scoreboard
-            left={{ name: names[0]!, score: score[0] }}
-            right={{ name: names[1]!, score: score[1] }}
-            secondsLeft={view?.hud.secondsLeft ?? 0}
-          />
           <div className="pitch">
             {game && (
               <Pitch
@@ -145,37 +219,82 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
                 onView={onView}
               />
             )}
-            {banner && <p className="pitch-banner">{banner}</p>}
+            {banner && !paused && <p className="pitch-banner">{banner}</p>}
+            {banner && !paused && !online && (
+              <Button className="pitch-skip" onClick={() => session.current?.skip()}>
+                Skip <kbd aria-hidden="true">Enter</kbd>
+              </Button>
+            )}
             {phase === 'countdown' && (
-              <div className="pitch-board countdown" role="status">
-                <p>
+              <div className="versus">
+                {cast.map((c, i) => (
+                  <div key={i}>
+                    {picture(c) && <img src={picture(c)} alt="" />}
+                    <b>{names[i]}</b>
+                  </div>
+                ))}
+                <p className="ui-sr" role="status">
                   {state.rematch === 'agreed' ? 'Rematch against' : 'Opponent found:'} {themName}
                 </p>
                 <strong key={state.count}>{state.count}</strong>
+                <Button onClick={findAnother}>
+                  Skip player <kbd aria-hidden="true">N</kbd>
+                </Button>
               </div>
             )}
-            {phase === 'online' && view?.paused && (
+            {paused && !over && (
+              <div className="pitch-board">
+                <h2>Paused</h2>
+                <div className="actions">
+                  <Button onClick={() => session.current?.togglePause()}>
+                    Carry on <kbd aria-hidden="true">P</kbd>
+                  </Button>
+                  <Button look="line" onClick={playAgain}>
+                    Restart <kbd aria-hidden="true">R</kbd>
+                  </Button>
+                </div>
+              </div>
+            )}
+            {phase === 'online' && view?.paused === 'opponent-away' && (
               <div className="pitch-board" role="status">
                 <p>Waiting for {themName}. The match ends if they are away for 10 seconds.</p>
               </div>
             )}
-            {state.outcome && (
-              <Results state={state} mySide={mySide} themName={themName} dispatch={dispatch} onRematch={askRematch} />
+            {online && !over && (
+              <HeadBubbles
+                key={matchNo}
+                lines={chat.lines}
+                playing={phase === 'online'}
+                mySide={mySide}
+                session={session}
+              />
             )}
-            {online && !chatShown && (
-              <div className="pitch-bubbles">
-                <ChatBubbles messages={chat.lines} themName={themName} />
-              </div>
+            {state.outcome && (
+              <Results
+                state={state}
+                mySide={mySide}
+                themName={themName}
+                picture={picture(cast[state.outcome.winner ?? mySide])}
+                dispatch={dispatch}
+                onRematch={askRematch}
+              />
+            )}
+            {note && (
+              <p className="pitch-note" role="status">
+                {note}
+              </p>
             )}
           </div>
-          <Status state={state} meta={meta} touch={touch} dispatch={dispatch} onAdult={setAdult} />
+          {!online && (
+            <Status state={state} touch={touch} onKeys={() => setKeysOpen(true)} dispatch={dispatch} onAdult={setAdult} />
+          )}
         </div>
       </div>
 
-      {touch && (
+      {touch && !(online && over) && (
         <TouchControls
           buttons={touchButtons(meta)}
-          disabled={(chatOpen && !chatBeside) || askToRotate}
+          disabled={askToRotate}
           onChange={(mask) => {
             touchMask.current = mask
             session.current?.setTouchInput(mask)
@@ -183,13 +302,8 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
         />
       )}
 
-      {online && !chatBeside && (
-        <button type="button" className="match-chat-toggle" aria-expanded={chatOpen} onClick={() => setChatOpen(!chatOpen)}>
-          Chat{unread > 0 && <b aria-label={`${unread} unread`}>{unread}</b>}
-        </button>
-      )}
-      {chatShown && (
-        <div className="match-chat" style={visible}>
+      {online && (
+        <div className="match-chat" hidden={!chatShown}>
           <ChatPanel
             messages={chat.lines}
             themName={themName}
@@ -197,12 +311,20 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
             onToggleMute={chat.toggleMute}
             onSend={chat.send}
             maxLength={LIMITS.chat}
-            closedText={state.opponentGone ? `${themName} left.` : null}
-            onClose={chatBeside ? undefined : () => setChatOpen(false)}
+            closedText={over && state.opponentGone ? `${themName} left.` : null}
+            compact={!over}
+            quick={QUICK}
+            onSent={() => {
+              if (over) return
+              chatInput.current?.blur()
+              setChatOpen(false)
+            }}
+            onEscape={() => setChatOpen(false)}
             inputRef={chatInput}
           />
         </div>
       )}
+      {keysOpen && <KeysDialog meta={meta} online={online} quick={QUICK} onClose={() => setKeysOpen(false)} />}
 
       {phase === 'ai' && state.inviteOpen && <InviteDialog state={state} dispatch={dispatch} onAdult={setAdult} />}
       {phase === 'ai' && state.problem && <ProblemDialog state={state} dispatch={dispatch} />}

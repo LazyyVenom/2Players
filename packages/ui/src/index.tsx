@@ -1,7 +1,6 @@
 import './ui.css'
 
 export { Button, buttonClass, type ButtonLook } from './Button.tsx'
-export { ChatBubbles } from './ChatBubbles.tsx'
 export { ChatPanel, type ChatMessage } from './ChatPanel.tsx'
 export { CopyField } from './CopyField.tsx'
 export { Dialog } from './Dialog.tsx'

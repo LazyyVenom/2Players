@@ -49,17 +49,22 @@ export interface Client {
   order: number | null
   /** See QueueEntry. */
   failures: Map<string, number>
+  /** The last opponent. Not paired again straight away: 'find another' means another. */
+  lastOpponent: string | null
 }
 
 export interface MatchmakerOptions {
   inviteTtlMs: number
   /** After this a match that has not connected counts as failed. */
   matchTimeoutMs: number
+  /** How long a new search avoids the last opponent. */
+  avoidLastMs?: number
 }
 
 const IDLE: State = { kind: 'idle' }
 /** The web client sends one description and at most 30 candidates per match. */
 const MAX_CANDIDATES = 50
+const AVOID_LAST_MS = 20_000
 const MAX_FAILURES_KEPT = 400
 /** An address where this many public matches in a row failed is doubtful: its searches enter the
  *  queue one at a time. This limits how many players it can hold up, or collect addresses from. */
@@ -95,7 +100,7 @@ export class Matchmaker {
       if (addressKey !== undefined) this.addresses.set(addressKey, address)
     }
     address.sockets++
-    const client: Client = { id, address, send, nickname: '', state: IDLE, order: null, failures: new Map() }
+    const client: Client = { id, address, send, nickname: '', state: IDLE, order: null, failures: new Map(), lastOpponent: null }
     this.clients.set(id, client)
     return client
   }
@@ -177,7 +182,18 @@ export class Matchmaker {
     }
     const { id, order, address, failures } = client
     const doubtful = address.failedInARow >= DOUBTFUL_AFTER
-    const enter = () => this.queue.add({ id, gameId, order, address: address.key, doubtful, failures })
+    const entry = { id, gameId, order, address: address.key, doubtful, failures }
+    const enter = () => {
+      const avoid = client.lastOpponent
+      if (avoid === null || !this.clients.has(avoid)) return this.queue.add(entry)
+      const state = client.state as Extract<State, { kind: 'queued' }>
+      state.timer = setTimeout(() => {
+        client.lastOpponent = null
+        this.queue.remove(id, gameId)
+        this.queue.add(entry)
+      }, this.options.avoidLastMs ?? AVOID_LAST_MS)
+      this.queue.add({ ...entry, failures: new Map(failures).set(avoid, 1) })
+    }
     const wait = doubtful ? this.waitForTurn(address) : 0
     client.state = { kind: 'queued', gameId, timer: wait > 0 ? setTimeout(enter, wait) : undefined }
     client.send({ t: 'searching', gameId })
@@ -243,6 +259,7 @@ export class Matchmaker {
       id: randomUUID(), host, guest, timer, invite,
       connected: new Set(), described: new Set(), candidates: new Map(),
     }
+    for (const { state } of [host, guest]) if (state.kind === 'queued') clearTimeout(state.timer)
     host.state = guest.state = { kind: 'matched', match }
     this.stats.pairs++
     const common = { t: 'matched', matchId: match.id, kind, gameId } as const
@@ -258,6 +275,8 @@ export class Matchmaker {
       this.stats.connectionsOk++
       this.endSearch(host)
       this.endSearch(guest)
+      host.lastOpponent = guest.id
+      guest.lastOpponent = host.id
       if (invite) this.deleteInvite(invite)
       else this.countResult(match, true)
       return

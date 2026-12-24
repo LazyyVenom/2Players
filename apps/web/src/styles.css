@@ -51,135 +51,234 @@ input:focus-visible {
   padding: 24px;
 }
 
-/* Landing. Tape runs edge to edge and crosses, as it does on a hall floor shared by several sports. */
+/* Landing: one game up front, the others in a row underneath. */
 .landing {
-  --edge: clamp(16px, 4.4vw, 64px);
-  display: grid;
-  grid-template-rows: auto 1fr auto;
+  --edge: clamp(18px, 4vw, 56px);
+  --left: max(var(--edge), env(safe-area-inset-left));
+  --right: max(var(--edge), env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
-  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
-  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+}
+.landing :focus-visible {
+  outline-color: var(--ink);
 }
 .landing-head {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: max(14px, env(safe-area-inset-top)) var(--edge) 14px;
-  border-bottom: var(--tape) solid var(--tape-white);
+  gap: 16px;
+  padding: max(14px, env(safe-area-inset-top)) var(--right) 14px var(--left);
 }
 .landing-head h1 {
   margin: 0;
-  font-size: clamp(24px, 3.2vw, 40px);
+  font-size: 28px;
 }
-.landing-head .ui-field {
+.me {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 750;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
 }
-.landing-head .ui-field label {
-  margin: 0;
+.me-picture {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  background: var(--tape-yellow);
+}
+.me-picture img {
+  display: block;
+}
+.me-name {
+  display: block;
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.landing-head .ui-field input {
-  width: 200px;
+.me-change {
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.picker {
+.landing main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+/* With nothing underneath, the one game takes the room. */
+.feature:only-child {
+  flex: 1;
+  max-height: 900px;
+}
+.feature {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  grid-template-columns: 1fr 1.15fr;
+  min-height: clamp(400px, 58dvh, 620px);
+  margin: 0 var(--right) 0 var(--left);
+  background: var(--court);
+  color: var(--tape-white);
 }
-.court {
-  display: grid;
-  overflow: hidden;
-  border-bottom: var(--tape) solid var(--tape-white);
-  container-type: inline-size;
+.landing .feature :focus-visible {
+  outline-color: var(--tape-white);
 }
-.court + .court {
-  border-left: var(--tape) solid var(--tape-white);
-}
-.court-inner {
-  --name-size: min((100cqw - 2 * var(--edge)) / (var(--letters) * 0.625), 23dvh);
-  display: grid;
-  grid-template: 'name' auto 'art' auto 'text' auto 'cast' 1fr / minmax(0, 1fr);
-}
-.court h2 {
-  grid-area: name;
-  margin: 0;
-  padding: 0.1em var(--edge) 0.2em calc(var(--edge) - 0.03em);
-  font-size: var(--name-size);
-  font-weight: 900;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
-}
-.court-art {
-  grid-area: art;
-  position: relative;
-  border-top: var(--tape) solid var(--tape-yellow);
-}
-.court-art img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-}
-.court-text {
-  grid-area: text;
-  position: relative;
+.feature-text {
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding: 20px var(--edge) 24px;
-  border-top: var(--tape) solid var(--tape-yellow);
+  justify-content: center;
+  gap: 18px;
+  min-width: 0;
+  padding: clamp(20px, 4vw, 56px);
 }
-.court-text p {
-  margin: 0 0 16px;
-  font-size: clamp(20px, 2.6cqw, 34px);
-  font-weight: 650;
-  line-height: 1.2;
+.feature h2 {
+  margin: 0;
+  font-size: clamp(42px, 6.4vw, 100px);
+  overflow-wrap: anywhere;
 }
-.court-text .actions .ui-button {
-  min-height: 62px;
+.feature p {
+  max-width: 22em;
+  margin: 0;
+  font-size: clamp(18px, 1.7vw, 23px);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
 }
-.court-text .actions .ui-button-solid {
-  flex: 0 1 190px;
-  padding: 0;
-  font-size: 26px;
+.feature .ui-button {
+  min-height: 60px;
+}
+.feature .ui-button-solid {
+  min-width: 150px;
+  font-size: 23px;
   font-weight: 850;
 }
-.court-text .actions .ui-button-line {
-  flex: none;
-  padding: 0 18px;
+.feature-art {
+  position: relative;
+  min-height: 0;
 }
-@container (max-width: 480px) {
-  .court-text .actions {
+.feature-art img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.more {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 22px var(--right) 8px var(--left);
+  overflow-x: auto;
+  list-style: none;
+}
+.more button {
+  width: clamp(124px, 13vw, 176px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 750;
+  text-align: left;
+  cursor: pointer;
+}
+.more img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  margin-bottom: 7px;
+  border: 4px solid transparent;
+  object-fit: cover;
+}
+.more [aria-pressed='true'] img {
+  border-color: var(--tape-red);
+}
+
+.landing-foot {
+  margin-top: auto;
+  padding: 20px var(--right) max(20px, env(safe-area-inset-bottom)) var(--left);
+  font-size: 14px;
+}
+.landing-foot p {
+  max-width: 75ch;
+  margin: 0;
+}
+
+@media (max-width: 1000px) and (orientation: portrait) {
+  .feature {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    min-height: 0;
+    margin: 0;
+  }
+  .feature-art {
+    order: -1;
+    min-height: min(66vw, 38dvh);
+  }
+  .feature-text {
+    gap: 14px;
+    padding: 20px var(--edge) 24px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .landing-head {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .me-picture {
+    width: 44px;
+    height: 44px;
+  }
+  .feature {
+    min-height: 236px;
+  }
+  .feature-text {
+    gap: 12px;
+    padding: 16px 20px;
+  }
+  .feature h2 {
+    font-size: 44px;
+  }
+  .feature p {
+    font-size: 17px;
+  }
+  .feature .actions {
     flex-wrap: nowrap;
+  }
+  .feature .ui-button {
+    min-height: 52px;
+    padding: 0 16px;
+  }
+  .feature .ui-button-solid {
+    min-width: 104px;
   }
 }
 
-/* Characters: one strip of squares, taped off like bays on the hall floor. */
+/* Character picker, on the "You" dialog and the invite page. */
 .cast {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
-.court .cast {
-  grid-area: cast;
-  padding: 18px var(--edge) 20px;
-  border-top: var(--tape) solid var(--tape-yellow);
-}
 .cast legend {
-  float: left;
-  width: 100%;
   padding: 0;
-  margin-bottom: 8px;
-  font-weight: 700;
+  margin-bottom: 6px;
+  font-weight: 650;
 }
 .cast-row {
-  clear: both;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 104px));
   gap: 6px;
@@ -190,9 +289,9 @@ input:focus-visible {
   place-items: end center;
   aspect-ratio: 1;
   overflow: hidden;
-  border: 3px solid var(--tape-white);
-  background: var(--court-dark);
-  font-size: 14px;
+  background: #dfe5ea;
+  color: var(--ink);
+  font-size: 13px;
   cursor: pointer;
 }
 .cast-tile input {
@@ -208,217 +307,133 @@ input:focus-visible {
   height: 100%;
 }
 .cast-tile:has(input:checked) {
-  border-color: var(--tape-yellow);
   background: var(--tape-yellow);
-  color: var(--ink);
+  box-shadow: 0 0 0 3px var(--ink);
 }
 .cast-tile:has(input:focus-visible) {
-  outline: 3px solid var(--tape-white);
-  outline-offset: 2px;
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
 }
 .cast-about {
-  min-height: 7.8em;
-  padding-top: 12px;
+  min-height: 9em;
+  padding-top: 14px;
 }
-.cast-about p {
-  max-width: 38em;
+.cast .cast-about p {
   margin: 0;
 }
-.cast-name {
-  font-size: 22px;
-  font-weight: 850;
-  font-stretch: 115%;
-  line-height: 1.2;
+.cast .cast-about .cast-name {
+  margin-bottom: 4px;
 }
-.cast-name span {
-  font-size: 16px;
-  font-weight: 600;
-  font-stretch: 100%;
+.cast-name b {
+  font-size: 20px;
+  font-weight: 850;
+  font-stretch: 112%;
 }
 .cast-lore {
+  max-width: 38em;
   font-size: 16px;
 }
-@media (max-width: 600px) and (orientation: portrait) {
-  .court-art {
-    display: none;
-  }
+.you > * + * {
+  margin-top: 18px;
+}
+@media (max-width: 480px) {
   .cast-row {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-}
-
-/* Wide: picture on the right, sized to what is left of the window's height. */
-@container (min-width: 900px) {
-  .court-inner {
-    grid-template: 'name name' auto 'cast art' auto 'text art' 1fr / minmax(0, 1fr) auto;
+  .you .cast-tile {
+    aspect-ratio: 4 / 3;
   }
-  .court-art {
-    width: clamp(480px, (100dvh - 1.3 * var(--name-size) - 188px) * 4 / 3, 58cqw);
-  }
-  .court .cast {
-    padding-bottom: 0;
-  }
-  .court-text {
-    padding: 14px var(--edge) 28px;
-    overflow: hidden;
-  }
-  .court-text p {
-    font-size: 24px;
-  }
-  /* The tape down the picture's edge runs on past the corner, and a corner arc is marked off it. */
-  .court-art::before {
+  .cast-tile img {
     position: absolute;
-    top: -44px;
-    bottom: 0;
-    left: calc(var(--tape) * -1);
-    width: var(--tape);
-    background: var(--tape-yellow);
-    content: '';
-  }
-  .court-text::before {
-    position: absolute;
-    top: -150px;
-    right: -150px;
-    width: 300px;
-    height: 300px;
-    border: var(--tape) solid var(--tape-red);
-    border-radius: 50%;
-    content: '';
-  }
-}
-@media (orientation: landscape) and (max-height: 500px) {
-  .court-inner {
-    --name-size: min((50cqw - 1.5 * var(--edge)) / (var(--letters) * 0.625), 27dvh);
-    grid-template: 'name cast' auto 'text cast' 1fr / minmax(0, 1fr) 50cqw;
-  }
-  .court-art {
-    display: none;
-  }
-  .court .cast {
-    padding: 12px var(--edge) 12px 16px;
-    border-top: 0;
-    border-left: var(--tape) solid var(--tape-yellow);
-  }
-  .court-art::before,
-  .court-text::before {
-    display: none;
-  }
-  .court-text {
-    padding: 12px var(--edge) 16px;
-    border-top: 0;
-  }
-  .court-text .actions {
-    flex-wrap: nowrap;
-  }
-  .court-text .actions .ui-button {
-    min-height: 54px;
+    inset: 0;
+    object-fit: contain;
   }
 }
 
-.landing-foot {
-  display: grid;
-  grid-template-columns: 1fr 1.6fr;
-  gap: 8px 48px;
-  padding: 18px var(--edge) max(18px, env(safe-area-inset-bottom));
-  background: var(--court-dark);
-  font-size: 15px;
-}
-.landing-foot p {
-  max-width: 68ch;
-  margin: 0;
-}
-
-@media (max-width: 600px) {
-  .landing-head {
-    align-items: end;
-    padding-bottom: 10px;
-  }
-  .landing-head h1 {
-    margin-bottom: 10px;
-  }
-  .landing-head .ui-field {
-    display: block;
-    flex: 0 1 170px;
-    min-width: 0;
-  }
-  .landing-head .ui-field label {
-    font-size: 14px;
-  }
-  .landing-head .ui-field input {
-    width: 100%;
-    height: 44px;
-  }
-  .landing-foot {
-    grid-template-columns: 1fr;
-    font-size: 14px;
-  }
-}
-
-/* Match */
+/* Match. Everything lines up with the pitch, whose width is worked out once here. */
 .match {
-  --gap: 24px;
-  --scoreboard-height: 72px;
-  --status-height: 68px;
+  --gap: clamp(16px, 3vw, 44px);
+  --top: 76px;
+  --foot: 72px;
+  --thumbs: 0px;
+  --side: 0px;
+  --pitch: min(100vw - 2 * var(--gap), (100dvh - var(--top) - var(--foot) - var(--thumbs)) * var(--ratio));
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template: 'leave' 56px 'stage' minmax(0, 1fr) / minmax(0, 1fr);
+  grid-template: 'top' var(--top) 'stage' minmax(0, 1fr) 'chat' auto / minmax(0, 1fr);
   height: 100dvh;
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
   touch-action: manipulation;
 }
+.match :focus-visible {
+  outline-color: var(--court);
+}
 .match[data-touch] {
-  grid-template:
-    'leave leave' 56px
-    'stage stage' minmax(0, 1fr)
-    'left right' 128px / 1fr 1fr;
+  --thumbs: 136px;
+  grid-template: 'top top' var(--top) 'stage stage' minmax(0, 1fr) 'left right' auto / 1fr 1fr;
+}
+.match[data-touch] kbd,
+.match[data-touch] .ui-chat-hint {
+  display: none;
+}
+.match-top {
+  grid-area: top;
+  display: grid;
+  grid-template: 'leave score chat' 1fr / 1fr auto 1fr;
+  gap: 14px;
+  align-items: center;
+  width: var(--pitch);
+  margin: 0 auto;
 }
 .match-leave {
   grid-area: leave;
-  align-self: center;
   justify-self: start;
-  padding: 10px 14px;
-  margin-left: var(--gap);
+  padding: 10px 0;
   font-weight: 700;
+}
+.match .ui-scoreboard {
+  grid-area: score;
+}
+.match-chat-toggle {
+  grid-area: chat;
+  justify-self: end;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  background: var(--tape-white);
+  color: inherit;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.match-chat-toggle b {
+  margin-left: 8px;
+  padding: 0 7px;
+  background: var(--tape-red);
+  color: var(--tape-white);
 }
 .stage-area {
   grid-area: stage;
   display: grid;
-  place-items: center;
-  margin: 0 var(--gap);
-  container-type: size;
+  justify-items: center;
+  align-content: center;
+  min-height: 0;
 }
 .stage {
   position: relative;
-  width: min(100cqw, (100cqh - var(--scoreboard-height) - var(--status-height)) * var(--ratio));
-}
-/* The pitch's own boundary tape carries on across the hall floor. */
-.stage::before,
-.stage::after {
-  position: absolute;
-  z-index: -1;
-  content: '';
-}
-.stage::before {
-  top: -100vh;
-  bottom: -100vh;
-  left: calc(var(--tape) * -1);
-  right: calc(var(--tape) * -1);
-  border: solid var(--tape-white);
-  border-width: 0 var(--tape);
-}
-.stage::after {
-  right: -100vw;
-  bottom: calc(var(--status-height) - var(--tape));
-  left: -100vw;
-  height: var(--tape);
-  background: var(--tape-yellow);
+  width: var(--pitch);
 }
 .pitch {
   position: relative;
+  container-type: inline-size;
   aspect-ratio: var(--ratio);
-  background: var(--court-dark);
+  overflow: hidden;
+  background: #d3cfc1;
 }
 .pitch canvas {
   position: absolute;
@@ -428,68 +443,214 @@ input:focus-visible {
 }
 .pitch-banner {
   position: absolute;
-  top: 6%;
+  top: 8%;
   left: 0;
   right: 0;
   margin: 0;
-  color: var(--ink);
-  font-size: clamp(28px, 5vw, 72px);
-  font-weight: 900;
+  font-size: clamp(28px, 8cqw, 104px);
+  font-weight: 890;
   font-stretch: 125%;
+  letter-spacing: -0.02em;
   line-height: 1;
   text-align: center;
   pointer-events: none;
 }
+.pitch-skip {
+  position: absolute;
+  top: 5%;
+  right: 3%;
+}
+.pitch-note {
+  position: absolute;
+  bottom: 7%;
+  left: 50%;
+  margin: 0;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: var(--tape-white);
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
 .pitch-board {
   position: absolute;
-  inset: auto 0 0;
-  padding: 20px 28px 24px;
-  background: var(--ink);
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--paper);
+  text-align: center;
+}
+.pitch-board h2 {
+  margin: 0;
+  font-size: clamp(34px, 8cqw, 96px);
 }
 .pitch-board p {
+  max-width: 24em;
   margin: 0;
   font-size: 20px;
   font-weight: 650;
 }
-.pitch-board strong {
-  display: block;
-  font-size: clamp(110px, 16vw, 240px);
-  font-weight: 900;
-  font-stretch: 125%;
-  line-height: 0.95;
-  color: var(--tape-yellow);
-}
-.countdown {
+.bubble {
+  position: absolute;
   top: 0;
+  left: 0;
+  width: max-content;
+  max-width: 44%;
+  margin: 0;
+  padding: 6px 12px;
+  border: 3px solid var(--ink);
+  background: var(--tape-white);
+  font-size: clamp(14px, 1.9cqw, 22px);
+  font-weight: 750;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  visibility: hidden;
+}
+.bubble span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.bubble::after {
+  position: absolute;
+  bottom: -9px;
+  left: calc(50% + var(--tail, 0px) - 6px);
+  width: 12px;
+  height: 12px;
+  border: solid var(--ink);
+  border-width: 0 3px 3px 0;
+  background: var(--tape-white);
+  content: '';
+  transform: rotate(45deg);
+}
+
+/* Who is playing whom, during the 3-2-1. */
+.versus {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.versus > div {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--tape-red);
+}
+.versus > div + div {
+  background: var(--tape-yellow);
+}
+.versus img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.versus > div + div img {
+  transform: scaleX(-1);
+}
+.versus b {
+  position: absolute;
+  bottom: 5%;
+  left: 4%;
+  max-width: 92%;
+  padding: 0.14em 0.3em;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--tape-white);
+  font-size: clamp(18px, 4cqw, 52px);
+  font-weight: 880;
+  font-stretch: 125%;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.versus > div + div b {
+  right: 4%;
+  left: auto;
+}
+.versus strong {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 0.12em 0.3em;
+  background: var(--paper);
+  font-size: clamp(56px, 13cqw, 180px);
+  font-weight: 890;
+  font-stretch: 125%;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+.versus .ui-button {
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.results {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  background: var(--court);
+  color: var(--tape-white);
+}
+.results :focus-visible {
+  outline-color: var(--tape-white);
+}
+.results-picture {
+  position: relative;
+  background: var(--tape-yellow);
+}
+.results-picture img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+}
+.results-text {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: clamp(8px, 1.8cqw, 20px);
+  justify-content: center;
+  min-width: 0;
+  padding: clamp(12px, 3.5cqw, 48px);
 }
 .results h2 {
-  margin: 0 0 6px;
-  font-size: clamp(30px, 4.6vw, 68px);
+  margin: 0;
+  font-size: clamp(24px, 5cqw, 72px);
   outline: 0;
   overflow-wrap: anywhere;
 }
 .results-score {
+  display: block;
+  margin-top: 0.08em;
   color: var(--tape-yellow);
+  font-size: 1.4em;
   white-space: nowrap;
 }
-.results .actions {
-  margin-top: 16px;
-}
-.pitch-bubbles {
-  position: absolute;
-  top: 10px;
-  left: 10px;
+.results p {
+  min-height: 1.45em;
+  margin: 0;
+  font-weight: 650;
 }
 
 .status {
   display: flex;
   align-items: center;
   gap: 6px 14px;
-  height: var(--status-height);
-  padding: var(--tape) 14px 0;
+  height: var(--foot);
 }
 .status p {
   margin: 0;
@@ -499,29 +660,28 @@ input:focus-visible {
   display: flex;
   gap: 8px;
 }
+.status-keys {
+  margin-left: auto;
+  text-decoration: none;
+}
 .keys {
-  display: flex;
-  gap: 18px;
-  margin: 0 0 0 auto;
-  font-size: 15px;
-}
-.keys div {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.keys dd {
-  display: flex;
-  gap: 4px;
+  display: grid;
+  gap: 10px;
   margin: 0;
 }
-.keys kbd {
-  min-width: 26px;
-  padding: 1px 6px;
-  border: 2px solid currentColor;
-  font: inherit;
-  font-weight: 700;
-  text-align: center;
+.keys div {
+  display: grid;
+  grid-template-columns: 124px 1fr;
+  gap: 14px;
+}
+.keys dt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: start;
+}
+.keys dd {
+  margin: 0;
 }
 /* A ball going back and forth between two lines. */
 .searching {
@@ -529,7 +689,7 @@ input:focus-visible {
   flex: none;
   width: 44px;
   height: 16px;
-  border: solid var(--tape-white);
+  border: solid var(--ink);
   border-width: 0 4px;
 }
 .searching::after {
@@ -539,7 +699,7 @@ input:focus-visible {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--tape-yellow);
+  background: var(--tape-red);
   content: '';
   animation: rally 0.9s linear infinite alternate;
 }
@@ -558,174 +718,221 @@ input:focus-visible {
   margin: 0 var(--gap) 12px 12px;
 }
 
+/* Chat during a match: one strip, exactly as wide as the pitch, divided by ink lines. */
 .match-chat {
   grid-area: chat;
-  min-height: 0;
+  width: var(--pitch);
+  margin: 0 auto;
 }
-.match-chat .ui-chat {
-  height: 100%;
+.match-chat[hidden] {
+  display: none;
 }
-.match-chat-toggle {
-  grid-area: leave;
-  align-self: center;
-  justify-self: end;
-  min-height: 44px;
-  margin-right: var(--gap);
+.match:not([data-over]) .match-chat {
+  padding: calc((var(--foot) - 54px) / 2) 0;
+}
+.match:not([data-over]) .ui-chat {
+  flex-flow: row wrap;
+  border: 3px solid var(--ink);
+}
+.match:not([data-over]) .ui-chat-quick {
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 0;
+}
+.match:not([data-over]) .ui-chat-quick button {
+  height: 48px;
   padding: 0 14px;
-  border: 3px solid currentColor;
-  border-radius: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 750;
-  cursor: pointer;
+  border-width: 0 3px 0 0;
 }
-.match-chat-toggle b {
-  margin-left: 8px;
-  padding: 0 7px;
-  background: var(--tape-yellow);
-  color: var(--ink);
+.match:not([data-over]) .ui-chat form {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+}
+.match:not([data-over]) .ui-chat-mute {
+  min-height: 48px;
+  padding: 0 16px;
+  border-left: 3px solid var(--ink);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .match .ui-chat-quick button:hover,
+  .match:not([data-over]) .ui-chat-mute:hover {
+    background: var(--tape-yellow);
+  }
+}
+.match :is(.ui-chat-quick button, .ui-chat-mute):focus-visible {
+  outline-offset: -3px;
+}
+.ui-chat form input:focus-visible {
+  outline: 0;
+}
+.ui-chat form:focus-within {
+  box-shadow: inset 0 -5px 0 var(--court);
+}
+.ui-chat form :is(input, .ui-chat-hint) {
+  background: none;
 }
 
-@media (min-width: 1000px) {
-  .match[data-online] {
-    grid-template: 'leave chat' 56px 'stage chat' minmax(0, 1fr) / minmax(0, 1fr) 340px;
-  }
-  .match[data-online][data-touch] {
-    grid-template:
-      'leave leave chat' 56px
-      'stage stage chat' minmax(0, 1fr)
-      'left right chat' 128px / 1fr 1fr 340px;
-  }
-  .match-chat {
-    border-left: var(--tape) solid var(--tape-red);
+/* Chat after a match: a full panel beside the result. */
+.match[data-online][data-over] {
+  --thumbs: 0px;
+  --side: clamp(260px, 30vw, 380px);
+  grid-template: 'top chat' var(--top) 'stage chat' minmax(0, 1fr) / minmax(0, 1fr) var(--side);
+}
+.match[data-online][data-over] .match-top,
+.match[data-online][data-over] .stage {
+  width: calc(100% - 2 * var(--gap));
+}
+.match[data-online][data-over] .stage-area {
+  align-content: stretch;
+  padding-bottom: var(--gap);
+}
+.match[data-online][data-over] .pitch {
+  height: 100%;
+  aspect-ratio: auto;
+}
+.match[data-over] .match-chat {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  border-left: 3px solid var(--ink);
+}
+.match[data-over] .ui-chat {
+  height: 100%;
+}
+.match[data-over] .ui-chat-hint {
+  display: none;
+}
+
+/* Touch screens: the message box lies over the top of the pitch, clear of the keyboard. */
+.match[data-touch]:not([data-over]) .match-chat {
+  position: absolute;
+  top: calc(var(--top) + 4px);
+  left: 0;
+  right: 0;
+  z-index: 2;
+  padding: 0;
+}
+
+@media (max-width: 900px) {
+  .match:not([data-touch]) .ui-chat-quick kbd {
+    display: none;
   }
 }
 
 /* Upright tablets, narrow windows, and phones played upright. */
 @media (orientation: portrait) {
-  .match {
-    --gap: 16px;
-    --board: calc((100vw - 2 * var(--gap)) / var(--ratio) + var(--scoreboard-height) + var(--status-height));
-    grid-template: 'leave' 56px 'stage' var(--board) '.' 1fr / minmax(0, 1fr);
-  }
-  .match[data-touch] {
-    grid-template: 'leave leave' 56px 'stage stage' var(--board) 'left right' minmax(120px, 1fr) / 1fr 1fr;
-  }
-  .match[data-online] {
-    grid-template: 'leave' 56px 'stage' var(--board) 'chat' minmax(0, 1fr) / minmax(0, 1fr);
-  }
-  .match[data-online][data-touch] {
-    grid-template:
-      'leave leave' 56px
-      'stage stage' var(--board)
-      'left right' 132px
-      'chat chat' minmax(0, 1fr) / 1fr 1fr;
-  }
-  .ui-touch {
-    max-height: 200px;
-    align-self: end;
-    height: 100%;
+  .stage-area {
+    align-content: start;
   }
   .match-chat {
-    border-top: var(--tape) solid var(--tape-red);
+    align-self: start;
   }
-  /* The on-screen keyboard leaves too little room for everything, so chat sits on top while typing. */
-  .match[data-touch] .match-chat:has(form input:focus) {
-    position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 2;
-    height: 230px;
+  .ui-touch {
+    align-self: end;
+    height: min(150px, 22dvh);
+  }
+  .match {
+    grid-template: 'top' var(--top) 'stage' auto 'chat' minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .match[data-online][data-over] {
+    grid-template: 'top' var(--top) 'stage' auto 'chat' minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .match[data-online][data-over] .pitch {
+    height: auto;
+    min-height: 210px;
+    aspect-ratio: var(--ratio);
+  }
+  .match[data-over] .match-chat {
+    align-self: stretch;
+    border-top: 3px solid var(--ink);
+    border-left: 0;
   }
 }
-
-@media (max-width: 480px) {
+@media (max-width: 600px) and (orientation: portrait) {
   .match {
-    --scoreboard-height: 54px;
+    --gap: 12px;
+    --top: 112px;
+    --scoreboard-height: 40px;
   }
   .ui-scoreboard-name {
-    padding: 0 10px;
+    padding: 0 6px;
+    font-size: 15px;
   }
-  .ui-scoreboard-score {
-    min-width: 1.05em;
+  .versus strong {
+    top: 62%;
+    font-size: 44px;
   }
-  .ui-scoreboard-clock {
-    min-width: 3em;
+  .versus .ui-button {
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 15px;
   }
-  .ui-touch-button {
-    font-size: 16px;
+  .match-top {
+    grid-template: 'leave chat' 48px 'score score' 1fr / 1fr 1fr;
+    gap: 0;
   }
-  .results {
-    padding: 12px 14px 14px;
+  .match:not([data-over]) .ui-chat-quick {
+    flex-basis: 100%;
+    border-bottom: 3px solid var(--ink);
+  }
+  .match:not([data-over]) .ui-chat-quick button {
+    flex: 1;
+    height: 44px;
+    padding: 0 4px;
+    font-size: 14px;
+  }
+  .match:not([data-over]) .ui-chat-quick button:last-child {
+    border-right: 0;
+  }
+  .match:not([data-over]) .ui-chat form {
+    flex-basis: 60%;
+  }
+  .status {
+    height: auto;
+    min-height: var(--foot);
+    flex-wrap: wrap;
   }
   .results .actions {
-    flex-wrap: nowrap;
     gap: 8px;
-    margin-top: 10px;
   }
   .results .ui-button {
+    min-height: 42px;
     padding: 0 10px;
-    font-size: 15px;
+    font-size: 14px;
   }
 }
 
 /* Phones on their side. The pitch takes the full height, and the buttons lie over its bottom
    quarter, which games keep to bare floor so nothing in play is ever covered. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .match,
-  .match[data-online],
-  .match[data-touch],
-  .match[data-online][data-touch] {
-    --tape: 5px;
-    --scoreboard-height: 44px;
-    --floor: min(88px, (100dvh - var(--scoreboard-height) - env(safe-area-inset-bottom)) * 0.232);
+  .match {
+    --gap: 8px;
+    --top: 46px;
+    --scoreboard-height: 38px;
+  }
+  .match:not([data-touch]) {
+    --foot: 54px;
+  }
+  .match[data-touch] {
+    --foot: 0px;
+    --thumbs: 0px;
+    --floor: min(88px, (100dvh - var(--top) - env(safe-area-inset-bottom)) * 0.232);
     --thumb: clamp(180px, 28vw, 240px);
     --left: max(8px, env(safe-area-inset-left));
     --right: max(8px, env(safe-area-inset-right));
-    grid-template: 'stage' minmax(0, 1fr) / minmax(0, 1fr);
+    grid-template: 'top' var(--top) 'stage' minmax(0, 1fr) / minmax(0, 1fr);
   }
-  .match::before {
-    position: absolute;
-    inset: 0 0 auto;
-    height: var(--scoreboard-height);
-    background: var(--ink);
-    content: '';
+  .match[data-touch] .match-top {
+    width: auto;
+    margin: 0 8px;
+  }
+  .match-chat-toggle {
+    min-height: 40px;
   }
   .stage-area {
-    place-items: start center;
-    margin: 0;
-  }
-  .stage {
-    width: min(100cqw, (100cqh - var(--scoreboard-height)) * var(--ratio));
-  }
-  .stage::after {
-    display: none;
-  }
-  .ui-scoreboard {
-    padding: 0 76px;
-  }
-  .match-leave,
-  .match-chat-toggle {
-    position: absolute;
-    top: 0;
-    z-index: 1;
-    min-height: 44px;
-    padding: 0 10px;
-    line-height: 44px;
-  }
-  .match-leave {
-    left: calc(var(--left) - 6px);
-    margin: 0;
-  }
-  .match-chat-toggle {
-    right: calc(var(--right) - 6px);
-    margin: 0;
-    border: 0;
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 3px;
+    align-content: start;
   }
   .ui-touch {
     position: absolute;
@@ -740,78 +947,59 @@ input:focus-visible {
   .ui-touch-right {
     right: var(--right);
   }
-  .match-chat {
-    position: fixed;
-    top: 0;
-    right: 0;
-    z-index: 2;
-    width: min(340px, 60vw);
-    height: 100dvh;
-    padding-right: env(safe-area-inset-right);
-    border-left: var(--tape) solid var(--tape-red);
-    background: var(--court-dark);
-  }
-  .pitch-board {
-    top: 0;
+  .match[data-touch]:not([data-online]) :is(.results, .pitch-board) {
     bottom: 24.2%;
-    padding: 14px 18px;
   }
-  .status,
-  .pitch-bubbles {
-    position: fixed;
+  .match[data-touch] .versus b {
+    top: 5%;
+    bottom: auto;
+  }
+  .match[data-touch] .versus .ui-button {
     top: auto;
+    bottom: 5%;
+  }
+  .match[data-touch] .pitch-note {
+    bottom: 28%;
+  }
+  .results .ui-button {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+  .match[data-over] .ui-chat header {
+    min-height: 46px;
+    padding: 0 4px 0 12px;
+  }
+  .match[data-over] .ui-chat-quick {
+    display: none;
+  }
+  .match[data-touch] .status {
+    position: fixed;
     bottom: calc(env(safe-area-inset-bottom) + 4px);
     left: calc(var(--left) + var(--thumb) + 8px);
     right: calc(var(--right) + var(--thumb) + 8px);
-  }
-  .match:not([data-touch]) .status {
-    left: 20vw;
-    right: 20vw;
-  }
-  .status {
     flex-wrap: wrap;
     align-content: center;
     justify-content: center;
     gap: 0 10px;
     height: calc(var(--floor) - 4px);
     padding: 0 8px;
-    background: var(--ink);
+    border: 3px solid var(--ink);
+    background: var(--paper);
     font-size: 15px;
     line-height: 1.15;
     text-align: center;
   }
-  .status:empty {
-    display: none;
-  }
-  .status-ask {
+  .match[data-touch] .status-ask {
     flex-wrap: nowrap;
   }
-  /* Yellow next to the thumbs means "pressed" here. */
-  .status-ask .ui-button-solid {
-    background: var(--tape-white);
-  }
-  .status .ui-button {
+  .match[data-touch] .status .ui-button {
     min-height: 44px;
     padding: 0 12px;
     white-space: nowrap;
   }
-  .status .ui-button-text {
+  .match[data-touch] .status .ui-button-text {
     min-height: 34px;
-  }
-  .status .keys {
-    display: none;
-  }
-  .ui-bubbles p:not(:last-child) {
-    display: none;
-  }
-  .ui-bubbles {
-    justify-items: center;
-  }
-}
-
-@media (max-width: 1100px) {
-  .status .keys {
-    display: none;
   }
 }
 
@@ -824,6 +1012,7 @@ input:focus-visible {
   justify-content: center;
   padding: 24px;
   background: var(--court);
+  color: var(--tape-white);
 }
 .rotate svg {
   width: 150px;

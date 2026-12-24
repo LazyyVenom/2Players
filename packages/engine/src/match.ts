@@ -19,6 +19,8 @@ export interface Match<S> {
   /** Called a few times a second even when the page is hidden. */
   check(): void
   destroy(): void
+  togglePause?(): void
+  skip?(): void
 }
 
 /** One step into the countdown, so the chosen characters are there from the first picture. */
@@ -39,7 +41,7 @@ export class AiMatch<S> implements Match<S> {
   prev: S
   curr: S
   result: Result = null
-  readonly paused = null
+  paused: MatchView['paused'] = null
   private game: GameModule<S, any>
   private bot: ReturnType<GameModule<S>['createBot']>
   private inputs: [Input, Input] = [0, 0]
@@ -55,8 +57,10 @@ export class AiMatch<S> implements Match<S> {
   start() {}
   check() {}
   destroy() {}
+  togglePause() { this.paused = this.paused || this.result ? null : 'self' }
+  skip() { if (!this.paused && !this.result) this.game.skip?.(this.curr) }
   tick(input: Input) {
-    if (this.result) {
+    if (this.result || this.paused) {
       this.prev = this.curr
       return
     }

@@ -2,6 +2,7 @@ import { LIMITS } from '@2p/protocol'
 import { filterChat } from './filter.ts'
 import { Listeners } from './listeners.ts'
 import type { ChatLine, Peer, PeerStatus } from './session.ts'
+import { MAX_CHARACTERS } from './types.ts'
 import { readPacket, type Packet } from './wire.ts'
 
 /** The two data channels, reduced to what the logic needs so tests can fake them. */
@@ -66,6 +67,8 @@ export class PeerLink implements Peer {
   private statusFns = new Listeners<PeerStatus>()
   private chatFns = new Listeners<ChatLine>()
   private rematchFns = new Listeners<'offered-by-them' | 'agreed'>()
+  private characterFns = new Listeners<number>()
+  private theirCharacter: number | null = null
   private backlog: ChatLine[] = []
   private nextChatId = 1
   private chatOut = new RateLimit(CHAT_BURST)
@@ -108,6 +111,14 @@ export class PeerLink implements Peer {
     if (!this.sendJson({ t: 'rematch', epoch: this.epoch })) return
     this.iOffered = true
     this.agreeIfBoth()
+  }
+
+  sendCharacter(index: number) { this.sendJson({ t: 'character', index }) }
+
+  onCharacter(fn: (index: number) => void) {
+    const off = this.characterFns.add(fn)
+    if (this.theirCharacter !== null) fn(this.theirCharacter)
+    return off
   }
 
   setHidden(hidden: boolean) { this.sendJson({ t: 'hidden', hidden }) }
@@ -160,6 +171,12 @@ export class PeerLink implements Peer {
         if (msg.epoch !== this.epoch || this.theyOffered) break
         this.theyOffered = true
         if (!this.agreeIfBoth()) this.rematchFns.emit('offered-by-them')
+        break
+      case 'character':
+        // Once per connection: it cannot change between rematches.
+        if (this.theirCharacter !== null || !Number.isInteger(msg.index) || msg.index < 0 || msg.index >= MAX_CHARACTERS) break
+        this.theirCharacter = msg.index as number
+        this.characterFns.emit(msg.index)
         break
       case 'hidden':
         this.peerHidden = msg.hidden === true

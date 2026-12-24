@@ -13,7 +13,31 @@ export const BAR_R = 5
 export const NET_X = 462
 export const BALL_R = 16
 export const PLAYER_MAX_X = 384
-export const MAX_BALL = 1250
+/** Limit of what can be encoded; FEEL.top is the speed limit in play. */
+export const MAX_BALL = 2000
+
+/** How lively the game is. */
+export const FEEL = {
+  /** Launch speed multiplier. */
+  hit: 1.15,
+  /** Extra on a perfectly timed hit. */
+  smash: 0.25,
+  /** Extra per hit since kickoff, up to MAX_HEAT hits. */
+  heat: 0.03,
+  /** Share of speed kept in a bounce. */
+  floor: 0.82,
+  wall: 0.92,
+  bar: 0.85,
+  gravity: 1050,
+  top: 1600,
+  /** Steps the game holds still on a perfect hit. */
+  freeze: 3,
+  /** How hard a fast ball shoves whoever it hits. */
+  shove: 0.25,
+  /** Pixels of screen shake, drawing only. */
+  shake: 6,
+}
+export const MAX_HEAT = 6
 export const MAX_HAND = 45
 
 export const LOOKS = slapballMeta.characters!.length
@@ -57,6 +81,8 @@ export interface Ball {
   sq: number; sqx: number; sqy: number
   anchorX: number; anchorY: number; stuck: number
   hitX: number; hitY: number; hitT: number
+  /** Hits since kickoff, and whether the last one was perfectly timed. */
+  heat: number; smash: number
 }
 
 export interface State {
@@ -64,6 +90,7 @@ export interface State {
   rng: number
   phase: number
   phaseT: number
+  freeze: number
   clock: number
   overtime: number
   score0: number
@@ -97,11 +124,12 @@ const BALL_FIELDS: readonly Field<Ball>[] = [
   ['sq', 'f32', 0, 1], ['sqx', 'f32', -1, 1], ['sqy', 'f32', -1, 1],
   ['anchorX', 'f32', -HALF_W, HALF_W], ['anchorY', 'f32', 0, FLOOR], ['stuck', 'u8', 0, 200],
   ['hitX', 'f32', -HALF_W, HALF_W], ['hitY', 'f32', 0, FLOOR], ['hitT', 'u8', 0, HIT_STEPS],
+  ['heat', 'u8', 0, MAX_HEAT], ['smash', 'u8', 0, 1],
 ]
 
 const MATCH_FIELDS: readonly Field<Omit<State, 'ball' | 'players'>>[] = [
   ['tick', 'u32', 0, 0xffffffff], ['rng', 'u32', 0, 0xffffffff],
-  ['phase', 'u8', 0, 3], ['phaseT', 'u8', 0, FIRST_KICKOFF],
+  ['phase', 'u8', 0, 3], ['phaseT', 'u8', 0, FIRST_KICKOFF], ['freeze', 'u8', 0, 12],
   ['clock', 'u16', 0, MATCH_STEPS], ['overtime', 'u8', 0, 1],
   ['score0', 'u8', 0, 99], ['score1', 'u8', 0, 99], ['scorer', 'u8', 0, 1],
 ]
@@ -183,11 +211,11 @@ const blankPlayer = (): Player => ({
 })
 
 export const blankState = (): State => ({
-  tick: 0, rng: 0, phase: Phase.Kickoff, phaseT: FIRST_KICKOFF, clock: MATCH_STEPS, overtime: 0,
+  tick: 0, rng: 0, phase: Phase.Kickoff, phaseT: FIRST_KICKOFF, freeze: 0, clock: MATCH_STEPS, overtime: 0,
   score0: 0, score1: 0, scorer: 0,
   ball: {
     x: 0, y: 0, vx: 0, vy: 0, rot: 0, spin: 0, sq: 0, sqx: 0, sqy: 1,
-    anchorX: 0, anchorY: 0, stuck: 0, hitX: 0, hitY: 0, hitT: 0,
+    anchorX: 0, anchorY: 0, stuck: 0, hitX: 0, hitY: 0, hitT: 0, heat: 0, smash: 0,
   },
   players: [blankPlayer(), blankPlayer()],
 })

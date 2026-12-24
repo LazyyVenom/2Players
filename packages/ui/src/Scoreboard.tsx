@@ -1,6 +1,13 @@
+export interface ScoreboardSide {
+  name: string
+  score: number
+  /** Image address of who they play as. */
+  picture?: string
+}
+
 export interface ScoreboardProps {
-  left: { name: string; score: number }
-  right: { name: string; score: number }
+  left: ScoreboardSide
+  right: ScoreboardSide
   secondsLeft: number
 }
 
@@ -16,11 +23,15 @@ export function Scoreboard({ left, right, secondsLeft }: ScoreboardProps) {
         {left.name} {left.score}, {right.name} {right.score}
       </p>
       <div aria-hidden="true" className="ui-scoreboard-row">
+        <span className="ui-scoreboard-picture">{left.picture && <img src={left.picture} alt="" />}</span>
         <span className="ui-scoreboard-name">{left.name}</span>
         <span className="ui-scoreboard-score">{left.score}</span>
-        <span className="ui-scoreboard-clock">{formatClock(secondsLeft)}</span>
+        <span className="ui-scoreboard-clock" data-late={secondsLeft <= 10 || undefined}>
+          {formatClock(secondsLeft)}
+        </span>
         <span className="ui-scoreboard-score">{right.score}</span>
         <span className="ui-scoreboard-name">{right.name}</span>
+        <span className="ui-scoreboard-picture">{right.picture && <img src={right.picture} alt="" />}</span>
       </div>
     </div>
   )

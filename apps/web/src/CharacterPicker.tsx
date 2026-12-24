@@ -2,19 +2,27 @@ import { useEffect, useState } from 'react'
 import type { GameEntry } from './games.ts'
 import { loadCharacter, saveCharacter } from './storage.ts'
 
-/** The choice is saved at once and read again when a match starts. */
-export function CharacterPicker({ game }: { game: GameEntry }) {
-  const { meta } = game
-  const [picked, setPicked] = useState(() => loadCharacter(meta))
+export function usePortraits(game: GameEntry): string[] {
   const [portraits, setPortraits] = useState<string[]>([])
   useEffect(() => {
     let current = true
+    setPortraits([])
     // Without pictures the names still work.
     game.portraits?.().then((p) => current && setPortraits(p), () => {})
     return () => {
       current = false
     }
   }, [game])
+  return portraits
+}
+
+export const svgUrl = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`
+
+/** The choice is saved at once and read again when a match starts. */
+export function CharacterPicker({ game, onPick }: { game: GameEntry; onPick?: (index: number) => void }) {
+  const { meta } = game
+  const [picked, setPicked] = useState(() => loadCharacter(meta))
+  const portraits = usePortraits(game)
 
   if (!meta.characters) return null
   const chosen = meta.characters[picked]!
@@ -32,19 +40,16 @@ export function CharacterPicker({ game }: { game: GameEntry }) {
               onChange={() => {
                 setPicked(i)
                 saveCharacter(meta, i)
+                onPick?.(i)
               }}
             />
-            {portraits[i] ? (
-              <img src={`data:image/svg+xml,${encodeURIComponent(portraits[i])}`} alt="" />
-            ) : (
-              <span aria-hidden="true">{c.name.split(' ')[0]}</span>
-            )}
+            {portraits[i] ? <img src={svgUrl(portraits[i])} alt="" /> : <span aria-hidden="true">{c.name.split(' ')[0]}</span>}
           </label>
         ))}
       </div>
       <div className="cast-about" aria-live="polite">
         <p className="cast-name">
-          {chosen.name} <span>{chosen.title}</span>
+          <b>{chosen.name}</b> {chosen.title}
         </p>
         <p className="cast-lore">{chosen.lore}</p>
       </div>

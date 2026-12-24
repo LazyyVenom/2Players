@@ -1,9 +1,15 @@
-import type { CSSProperties } from 'react'
+import { useState, type FormEvent } from 'react'
 import { LIMITS } from '@2p/protocol'
-import { buttonClass, TextField } from '@2p/ui'
-import { CharacterPicker } from './CharacterPicker.tsx'
+import { Button, buttonClass, Dialog, TextField } from '@2p/ui'
+import { CharacterPicker, svgUrl, usePortraits } from './CharacterPicker.tsx'
 import { games, type GameEntry } from './games.ts'
 import { Link } from './router.tsx'
+import { loadCharacter } from './storage.ts'
+
+interface Props {
+  nickname: string
+  onNickname: (name: string) => void
+}
 
 const preload = (game: GameEntry) => {
   // Errors surface when the game is actually opened.
@@ -11,64 +17,107 @@ const preload = (game: GameEntry) => {
   void game.load().catch(() => {})
 }
 
-export function Landing({ nickname, onNickname }: { nickname: string; onNickname: (name: string) => void }) {
+export function Landing({ nickname, onNickname }: Props) {
+  const [game, setGame] = useState(games[0]!)
+  const { meta } = game
   return (
     <div className="landing">
       <header className="landing-head">
         <h1>2Players</h1>
-        <TextField
-          label="Your name"
-          placeholder="Player"
-          value={nickname}
-          maxLength={LIMITS.nickname}
-          autoComplete="nickname"
-          spellCheck={false}
-          onChange={(e) => onNickname(e.target.value)}
-        />
+        <You key={meta.id} game={game} nickname={nickname} onNickname={onNickname} />
       </header>
 
-      <main className="picker">
-        {games.map((game) => (
-          <section key={game.meta.id} className="court" aria-labelledby={`game-${game.meta.id}`}>
-            <div className="court-inner" style={{ '--letters': game.meta.name.length } as CSSProperties}>
-              <h2 id={`game-${game.meta.id}`}>{game.meta.name}</h2>
-              <div className="court-art">
-                <img src={`data:image/svg+xml,${encodeURIComponent(game.art)}`} alt="" />
-              </div>
-              <CharacterPicker game={game} />
-              <div className="court-text">
-                <p>{game.meta.tagline}</p>
-                <div className="actions">
-                <Link
-                  className={buttonClass('solid')}
-                  href={`/play/${game.meta.id}`}
-                  aria-label={`Play ${game.meta.name}`}
-                  onPointerEnter={() => preload(game)}
-                  onFocus={() => preload(game)}
-                >
-                  Play
-                </Link>
-                <Link
-                  className={buttonClass('line')}
-                  href={`/play/${game.meta.id}?friend`}
-                  aria-label={`Play ${game.meta.name} with a friend`}
-                >
-                  Play a friend
-                </Link>
-                </div>
-              </div>
+      <main>
+        <section className="feature" aria-labelledby="game">
+          <div className="feature-text">
+            <h2 id="game">{meta.name}</h2>
+            <p>{meta.tagline}</p>
+            <div className="actions">
+              <Link
+                className={buttonClass('solid')}
+                href={`/play/${meta.id}`}
+                aria-label={`Play ${meta.name}`}
+                onPointerEnter={() => preload(game)}
+                onFocus={() => preload(game)}
+              >
+                Play
+              </Link>
+              <Link
+                className={buttonClass('line')}
+                href={`/play/${meta.id}?friend`}
+                aria-label={`Play ${meta.name} with a friend`}
+              >
+                Play a friend
+              </Link>
             </div>
-          </section>
-        ))}
+          </div>
+          <div className="feature-art">
+            <img src={svgUrl(game.art)} alt="" />
+          </div>
+        </section>
+
+        {games.length > 1 && (
+          <ul className="more" aria-label="Games">
+            {games.map((g) => (
+              <li key={g.meta.id}>
+                <button type="button" aria-pressed={g === game} onClick={() => setGame(g)}>
+                  <img src={svgUrl(g.art)} alt="" />
+                  {g.meta.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </main>
 
       <footer className="landing-foot">
-        <p>You play the AI until another player turns up. Online matches are for people aged 18 or older.</p>
         <p>
-          Matches connect you directly to your opponent, which can reveal your IP address and approximate location to
-          them. <Link href="/terms">Read the terms</Link>
+          Online play is 18+. Matches connect you directly to your opponent, which can reveal your IP address and
+          approximate location to them. <Link href="/terms">Read the terms</Link>
         </p>
       </footer>
     </div>
+  )
+}
+
+/** Name and character, out of the way until someone wants to change them. */
+function You({ game, nickname, onNickname }: Props & { game: GameEntry }) {
+  const [open, setOpen] = useState(false)
+  const [character, setCharacter] = useState(() => loadCharacter(game.meta))
+  const portrait = usePortraits(game)[character]
+  const close = () => setOpen(false)
+  return (
+    <>
+      <button type="button" className="me" onClick={() => setOpen(true)}>
+        {game.meta.characters && <span className="me-picture">{portrait && <img src={svgUrl(portrait)} alt="" />}</span>}
+        <span>
+          <span className="me-name">{nickname.trim() || 'Player'}</span>
+          <span className="me-change">Change</span>
+        </span>
+      </button>
+      {open && (
+        <Dialog title="You" onClose={close}>
+          <form
+            className="you"
+            onSubmit={(e: FormEvent) => {
+              e.preventDefault()
+              close()
+            }}
+          >
+            <TextField
+              label="Your name"
+              placeholder="Player"
+              value={nickname}
+              maxLength={LIMITS.nickname}
+              autoComplete="nickname"
+              spellCheck={false}
+              onChange={(e) => onNickname(e.target.value)}
+            />
+            <CharacterPicker game={game} onPick={setCharacter} />
+            <Button type="submit">Done</Button>
+          </form>
+        </Dialog>
+      )}
+    </>
   )
 }

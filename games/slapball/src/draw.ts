@@ -2,7 +2,7 @@ import { INK, PAPER, ball as ballArt, shoe, torso } from './parts.ts'
 import { CAST, MOODS } from './cast.ts'
 import { goalFrame, hall } from './hall.ts'
 import {
-  BALL_R, BAR_RISE, BAR_Y, FLOOR, GOAL_PAUSE, GOAL_X, HALF_W, HIT_STEPS, LAND_STEPS, NET_X, Phase,
+  BALL_R, BAR_RISE, BAR_Y, FEEL, FLOOR, GOAL_PAUSE, GOAL_X, HALF_W, HIT_STEPS, LAND_STEPS, NET_X, Phase,
 } from './state.ts'
 import { kickFoot } from './sim.ts'
 import type { Ball, Player, State } from './state.ts'
@@ -219,9 +219,11 @@ function ballTrail(c: Ctx, b: Ball): void {
   c.translate(b.x, b.y)
   const ux = b.vx / speed, uy = b.vy / speed
   const len = (speed - 480) * 0.11
-  c.strokeStyle = PAPER
+  // Runs hot as a rally goes on.
+  const hot = FEEL.heat > 0 && b.heat >= 3
   c.lineCap = 'butt'
   for (let i = -1; i <= 1; i++) {
+    c.strokeStyle = !hot ? PAPER : i === 0 ? '#f4c20d' : '#d8392b'
     const k = i === 0 ? 1 : 0.62
     c.lineWidth = i === 0 ? 6 : 3
     c.beginPath()
@@ -257,13 +259,14 @@ function drawBall(c: Ctx, b: Ball, art: Art): void {
 function slapMark(c: Ctx, b: Ball): void {
   if (b.hitT === 0) return
   const t = b.hitT / HIT_STEPS
+  const size = b.smash ? 1.9 : 1
   c.lineCap = 'butt'
   for (let i = 0; i < 9; i++) {
     const a = i * 0.698 + 0.3
     const long = i % 3 === 0 ? 1.5 : 1
-    const r0 = 20 + t * 22
-    const r1 = r0 + 14 * long * (1 - t)
-    c.strokeStyle = i % 2 ? PAPER : INK
+    const r0 = (20 + t * 22) * (b.smash ? 1.25 : 1)
+    const r1 = r0 + 14 * long * (1 - t) * size
+    c.strokeStyle = i % 2 ? (b.smash ? '#f4c20d' : PAPER) : INK
     c.lineWidth = 4.5 * (1 - t) + 0.8
     c.beginPath()
     c.moveTo(b.hitX + Math.cos(a) * r0, b.hitY + Math.sin(a) * r0)
@@ -315,7 +318,50 @@ function drawNet(c: Ctx, s: State, side: 1 | -1): void {
   c.stroke()
 }
 
+const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function shake(c: Ctx, s: State): void {
+  if (!FEEL.shake || calm) return
+  const b = s.ball
+  const hit = b.smash && b.hitT > 0 ? 1 - b.hitT / HIT_STEPS : 0
+  const goal = s.phase === Phase.Goal ? Math.max(0, 1 - (GOAL_PAUSE - s.phaseT) / 24) : 0
+  const k = Math.max(hit, goal * 1.4) * FEEL.shake
+  // Scaled up a touch so the edges never show.
+  if (k > 0.1) {
+    c.translate(HALF_W, FLOOR / 2)
+    c.scale(1 + k / 200, 1 + k / 200)
+    c.translate(-HALF_W + Math.sin(s.tick * 2.3) * k, -FLOOR / 2 + Math.cos(s.tick * 3.1) * k * 0.7)
+  }
+}
+
+const SCRAPS = ['#f4c20d', '#d8392b', PAPER, '#2b7a58']
+
+/** Torn paper out of the goal that was scored in. */
+function scraps(c: Ctx, s: State): void {
+  if (!FEEL.shake || s.phase !== Phase.Goal) return
+  const t = (GOAL_PAUSE - s.phaseT) / 60
+  const side = s.scorer === 0 ? 1 : -1
+  c.strokeStyle = INK
+  c.lineWidth = 1.6
+  for (let i = 0; i < 34; i++) {
+    const a = (i * 0.7549) % 1, b = (i * 0.5698) % 1
+    const x = (GOAL_X - 10 - (90 + a * 420) * t) * side
+    const y = FLOOR - 70 - (260 + b * 420) * t + 520 * t * t
+    if (y > FLOOR) continue
+    c.save()
+    c.translate(x, y)
+    c.rotate(i + t * (4 + a * 9))
+    c.fillStyle = SCRAPS[i % 4]!
+    c.beginPath()
+    c.rect(-6, -4, 9 + b * 5, 7)
+    c.fill()
+    c.stroke()
+    c.restore()
+  }
+}
+
 export function draw(c: Ctx, s: State, art: Art): void {
+  shake(c, s)
   put(c, art.hall)
   c.save()
   c.translate(HALF_W, 0)
@@ -339,5 +385,6 @@ export function draw(c: Ctx, s: State, art: Art): void {
     c.restore()
   }
   slapMark(c, b)
+  scraps(c, s)
   c.restore()
 }

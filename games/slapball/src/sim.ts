@@ -1,8 +1,8 @@
 import { BUTTON_MASK, Button, CHARACTER_SHIFT } from '../../../packages/engine/src/types.ts'
-import type { Hud, Input, Result } from '../../../packages/engine/src/types.ts'
+import type { Point, Hud, Input, Result } from '../../../packages/engine/src/types.ts'
 import {
-  BALL_R, BAR_R, BAR_RISE, BAR_Y, FIRST_KICKOFF, FLOOR, GOAL_PAUSE, GOAL_X, HALF_W, HIT_STEPS, KICKOFF,
-  LAND_STEPS, LOOKS, MATCH_STEPS, MAX_BALL, MAX_HAND, NET_X, OVERTIME_STEPS, PLAYER_MAX_X, Phase, SWING_STEPS,
+  BALL_R, BAR_R, BAR_RISE, BAR_Y, FEEL, FIRST_KICKOFF, FLOOR, GOAL_PAUSE, GOAL_X, HALF_W, HIT_STEPS, KICKOFF,
+  LAND_STEPS, LOOKS, MATCH_STEPS, MAX_HEAT, MAX_HAND, NET_X, OVERTIME_STEPS, PLAYER_MAX_X, Phase, SWING_STEPS,
   blankState, settleState,
 } from './state.ts'
 import type { Ball, Player, State } from './state.ts'
@@ -18,18 +18,22 @@ const AIR_ACCEL = 1500
 export const JUMP = 700
 const JUMP_CUT = 320
 const PLAYER_G = 2200
-export const BALL_G = 1050
-export const FLOOR_BOUNCE = 0.74
-const WALL_BOUNCE = 0.8
 
 export const HEAD_X = 2
 export const HEAD_Y = -76
 export const HEAD_R = 19
-const BODY_TOP = -44
-const BODY_BOTTOM = -16
-const BODY_R = 16
+export const BODY_TOP = -44
+export const BODY_BOTTOM = -16
+export const BODY_R = 16
 export const HAND_R = 15
 const SWING_REACH = 5
+export const ARM_R = 8
+/** Shoulder height, where both arms start. */
+const SHOULDER_Y = -52
+/** Slower than this, a ball behind a player running back is stepped over. */
+const LOOSE = 260
+/** A body stopping a ball faster than this counts as a block and shows a mark. */
+const BLOCK = 500
 const PLAYER_GAP = 46
 
 export const FRONT_REST = [28, -118] as const
@@ -81,7 +85,7 @@ const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi 
 
 // Scratch space, always written before it is read within a step.
 const before = [new Float64Array(6), new Float64Array(6)] as const
-const hit = { x: 0, y: 0, vx: 0, vy: 0, touched: false, nx: 0, strength: 0, sx: 0, sy: 0, launched: false }
+const hit = { x: 0, y: 0, vx: 0, vy: 0, touched: false, nx: 0, strength: 0, sx: 0, sy: 0, launched: false, blocked: false, heat: 0, smash: false }
 
 function nextRandom(s: State): number {
   let x = s.rng
@@ -96,7 +100,8 @@ function kickoff(s: State, wait: number): void {
   const b = s.ball
   b.x = 0; b.y = FLOOR - 235; b.vx = 0; b.vy = 0
   b.rot = 0; b.spin = 0; b.sq = 0; b.sqx = 0; b.sqy = 1
-  b.anchorX = 0; b.anchorY = b.y; b.stuck = 0; b.hitT = 0
+  b.anchorX = 0; b.anchorY = b.y; b.stuck = 0; b.hitT = 0; b.heat = 0; b.smash = 0
+  s.freeze = 0
   for (let i = 0; i < 2; i++) {
     const p = s.players[i]!
     const f = i === 0 ? 1 : -1
@@ -200,12 +205,17 @@ function launch(p: Player, f: number, nx: number, ny: number): void {
   // Hits from your own goalmouth are weak, or standing there mashing Hit beats everyone.
   const own = p.x * f < -300
   const speed = (own ? 300 + 100 * power : 510 + 350 * power) + 0.5 * Math.max(0, p.vx * f) + 0.2 * Math.max(0, -hit.vx * f)
-  send(p, f, ux / len, uy / len, speed)
+  send(p, f, ux / len, uy / len, speed, power, own)
 }
 
-function send(p: Player, f: number, ux: number, uy: number, speed: number): void {
+function send(p: Player, f: number, ux: number, uy: number, base: number, power: number, own: boolean): void {
+  const perfect = !own && FEEL.smash > 0 && power >= 0.85
+  // None of the extras apply in your own goalmouth.
+  const speed = own ? base : base * FEEL.hit * (1 + FEEL.heat * hit.heat) * (perfect ? 1 + FEEL.smash : 1)
+  hit.smash = perfect
   hit.vx = ux * speed * f
-  hit.vy = -uy * speed
+  // Extra power goes forwards, or strong hits would only sail over the bar.
+  hit.vy = -uy * base
   hit.touched = true
   hit.launched = true
   hit.strength = 1
@@ -228,7 +238,7 @@ function touchFoot(p: Player, f: number, x: number, y: number, u: number): void 
   const own = p.x * f < -300
   const behind = (hit.x - x) * f < 12
   hit.nx = f; hit.sx = f; hit.sy = 0
-  send(p, f, 1 / len, uy / len, (own ? 330 : 560) + (own ? 90 : 190) * power + 90 * run)
+  send(p, f, 1 / len, uy / len, (own ? 330 : 560) + (own ? 90 : 190) * power + 90 * run, power, own)
   // A ball scooped from behind needs longer to clear the player's own body.
   if (behind) p.cool = 16
 }
@@ -248,7 +258,8 @@ function touchCircle(
   let nx = d > 1e-6 ? dx / d : f
   let ny = d > 1e-6 ? dy / d : 0
   // Running back past a loose ball steps over it instead of dribbling it into your own goal.
-  if (!isHand && nx * f < 0 && p.vx * f < -40 && p.vx * f < hit.vx * f) return
+  // Anything faster is blocked.
+  if (!isHand && Math.abs(hit.vx) < LOOSE && nx * f < 0 && p.vx * f < -40 && p.vx * f < hit.vx * f) return
   hit.x += nx * (reach - d)
   hit.y += ny * (reach - d)
   if (isHand && !live) {
@@ -258,6 +269,9 @@ function touchCircle(
     nx /= len
     ny /= len
   }
+  const pace = Math.abs(hit.vx)
+  if (!isHand && FEEL.shove && pace > 700) p.vx = clamp(p.vx + Math.sign(hit.vx) * (pace - 500) * FEEL.shove, -400, 400)
+  if (!isHand && (hit.vx - cvx) * nx + (hit.vy - cvy) * ny < -BLOCK) hit.blocked = true
   hit.touched = true
   hit.nx = nx
   hit.sx = nx; hit.sy = ny
@@ -281,7 +295,8 @@ function touchCircle(
 /** Works out what one player does to the ball, leaving the outcome in `hit`. */
 function touchPlayer(p: Player, side: number, b: Ball, u: number): void {
   hit.x = b.x; hit.y = b.y; hit.vx = b.vx; hit.vy = b.vy
-  hit.touched = false; hit.launched = false; hit.strength = 0; hit.nx = 0
+  hit.touched = false; hit.launched = false; hit.blocked = false; hit.strength = 0; hit.nx = 0
+  hit.heat = b.heat; hit.smash = false
   if (p.cool > 0) return
   const f = side === 0 ? 1 : -1
   const o = before[side]!
@@ -297,6 +312,10 @@ function touchPlayer(p: Player, side: number, b: Ball, u: number): void {
   touchCircle(p, f, o[4]! + (p.bx - o[4]!) * u, o[5]! + (p.by - o[5]!) * u, HAND_R,
     p.bvx * 60, p.bvy * 60, 0.75, 230, true)
   if (hit.launched) return
+  // Halfway up each arm, so nothing slips between head and hands.
+  const sy = y + SHOULDER_Y
+  touchCircle(p, f, (x + o[2]! + (p.fx - o[2]!) * u) / 2, (sy + o[3]! + (p.fy - o[3]!) * u) / 2, ARM_R, p.vx, p.vy, 0.6, 0, false)
+  touchCircle(p, f, (x + o[4]! + (p.bx - o[4]!) * u) / 2, (sy + o[5]! + (p.by - o[5]!) * u) / 2, ARM_R, p.vx, p.vy, 0.6, 0, false)
   touchCircle(p, f, x + HEAD_X * f, y + HEAD_Y, HEAD_R, p.vx, p.vy, 0.7, 160, false)
   touchCircle(p, f, x, clamp(hit.y, y + BODY_TOP, y + BODY_BOTTOM), BODY_R, p.vx, p.vy, 0.45, 0, false)
 }
@@ -325,8 +344,8 @@ function touchRoom(b: Ball): void {
     const ny = d > 1e-6 ? dy / d : 0
     const vn = b.vx * nx + b.vy * ny
     if (vn < 0) {
-      b.vx -= 1.7 * vn * nx
-      b.vy -= 1.7 * vn * ny
+      b.vx -= (1 + FEEL.bar) * vn * nx
+      b.vy -= (1 + FEEL.bar) * vn * ny
       squash(b, -vn / 700, nx, ny)
     }
     b.x += nx * (reach - d)
@@ -343,18 +362,18 @@ function touchRoom(b: Ball): void {
     b.x = wall * side
     if (b.vx * side > 0) {
       squash(b, b.vx * side / 700, -side, 0)
-      b.vx *= b.y > BAR_Y ? -0.1 : -WALL_BOUNCE
+      b.vx *= b.y > BAR_Y ? -0.1 : -FEEL.wall
     }
   }
   if (b.y < BALL_R) {
     b.y = BALL_R
-    if (b.vy < 0) b.vy *= -WALL_BOUNCE
+    if (b.vy < 0) b.vy *= -FEEL.wall
   }
   if (b.y > FLOOR - BALL_R) {
     b.y = FLOOR - BALL_R
     if (b.vy > 0) {
       squash(b, b.vy / 800, 0, -1)
-      b.vy = b.vy < 45 ? 0 : -b.vy * FLOOR_BOUNCE
+      b.vy = b.vy < 45 ? 0 : -b.vy * FEEL.floor
       if (b.vy < 0) b.vx *= 0.96
     }
     b.vx *= 0.9985
@@ -368,14 +387,14 @@ function moveBall(s: State): void {
   b.sq = b.sq < 0.02 ? 0 : b.sq * 0.8
 
   for (let i = 1; i <= SUBSTEPS; i++) {
-    b.vy += BALL_G * H
+    b.vy += FEEL.gravity * H
     b.x += b.vx * H
     b.y += b.vy * H
 
     // Both players act on the same ball and their changes are added, so neither goes first.
     const u = i / SUBSTEPS
     touchPlayer(s.players[0], 0, b, u)
-    const t0 = hit.touched, n0 = hit.nx, l0 = hit.launched, k0 = hit.strength, sx0 = hit.sx, sy0 = hit.sy
+    const t0 = hit.touched, n0 = hit.nx, l0 = hit.launched, k0 = hit.strength, m0 = hit.smash, d0 = hit.blocked, sx0 = hit.sx, sy0 = hit.sy
     const x0 = hit.x - b.x, y0 = hit.y - b.y, vx0 = hit.vx - b.vx, vy0 = hit.vy - b.vy
     touchPlayer(s.players[1], 1, b, u)
     const t1 = hit.touched
@@ -385,6 +404,14 @@ function moveBall(s: State): void {
         b.hitX = b.x
         b.hitY = b.y
         b.hitT = 1
+        b.heat = Math.min(MAX_HEAT, b.heat + 1)
+        b.smash = m0 || hit.smash ? 1 : 0
+        if (b.smash) s.freeze = FEEL.freeze
+      } else if (d0 || hit.blocked) {
+        b.hitX = b.x
+        b.hitY = b.y
+        b.hitT = 1
+        b.smash = 0
       }
       if (k0 > hit.strength) squash(b, k0, sx0, sy0)
       else if (hit.strength > k0) squash(b, hit.strength, hit.sx, hit.sy)
@@ -409,8 +436,8 @@ function moveBall(s: State): void {
 
 function limitSpeed(b: Ball): void {
   const v2 = b.vx * b.vx + b.vy * b.vy
-  if (v2 > MAX_BALL * MAX_BALL) {
-    const k = MAX_BALL / Math.sqrt(v2)
+  if (v2 > FEEL.top * FEEL.top) {
+    const k = FEEL.top / Math.sqrt(v2)
     b.vx *= k
     b.vy *= k
   }
@@ -450,8 +477,22 @@ function lookOf(input: Input): number {
   return look < LOOKS ? look : 0
 }
 
+/** Once in, it stays in. */
+function keepInNet(s: State): void {
+  const b = s.ball
+  const side = s.scorer === 0 ? 1 : -1
+  const mouth = GOAL_X + BALL_R + 2
+  if (b.x * side >= mouth) return
+  b.x = mouth * side
+  if (b.vx * side < 0) b.vx *= -0.2
+}
+
 export function step(s: State, inputs: readonly [Input, Input]): void {
   s.tick = (s.tick + 1) >>> 0
+  if (s.freeze > 0) {
+    s.freeze--
+    return
+  }
   const [p, q] = s.players
   for (let i = 0; i < 2; i++) {
     const a = s.players[i]!
@@ -476,6 +517,7 @@ export function step(s: State, inputs: readonly [Input, Input]): void {
     }
   } else {
     moveBall(s)
+    if (s.phase === Phase.Goal) keepInNet(s)
     if (s.phase === Phase.Play) {
       freeStuckBall(s)
       scoreGoal(s)
@@ -514,8 +556,20 @@ function banner(s: State): string | null {
   return 'Ready'
 }
 
+/** Ends the countdown or the pause after a goal. */
+export function skip(s: State): void {
+  if (s.phase !== Phase.Kickoff && s.phase !== Phase.Goal) return
+  s.phaseT = Math.min(s.phaseT, 1)
+  s.freeze = 0
+}
+
+/** Just above each player's raised hands. */
+export const heads = (s: State): [Point, Point] => [headOf(s.players[0]), headOf(s.players[1])]
+const headOf = (p: Player): Point => ({ x: HALF_W + p.x, y: p.y - 160 })
+
 export const hud = (s: State): Hud => ({
   score: [s.score0, s.score1],
   secondsLeft: Math.ceil(s.clock / 60),
   banner: banner(s),
+  characters: [s.players[0].look, s.players[1].look],
 })

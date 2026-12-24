@@ -36,7 +36,14 @@ export interface GameMeta {
   characters?: Character[]
 }
 
-export interface Hud { score: [number, number]; secondsLeft: number; banner: string | null }
+export interface Hud {
+  score: [number, number]
+  secondsLeft: number
+  banner: string | null
+  /** Which character each side plays, if the game has any. */
+  characters?: [number, number]
+}
+export interface Point { x: number; y: number }
 export type Result = { winner: Side | null } | null
 
 export interface GameModule<S = unknown, A = unknown> {
@@ -58,4 +65,8 @@ export interface GameModule<S = unknown, A = unknown> {
   hud(state: S): Hud
   /** null while the match is running. */
   result(state: S): Result
+  /** Cuts a countdown or other pause in play short. Only used against the AI. */
+  skip?(state: S): void
+  /** Where a speech bubble for each player should point, in logical units. */
+  heads?(state: S): [Point, Point]
 }
