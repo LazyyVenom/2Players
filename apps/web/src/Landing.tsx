@@ -81,7 +81,10 @@ export function Landing({ nickname, onNickname }: Props) {
       <footer className="page-foot">
         <p>
           Online play is 18+. You usually connect directly to your opponent, who may see your IP address and approximate
-          location. <Link href="/terms">Terms</Link>
+          location. <Link href="/terms">Terms</Link>{' '}
+          <a href="https://github.com/LazyyVenom/2Players" target="_blank" rel="noopener">
+            Star on GitHub
+          </a>
         </p>
       </footer>
     </div>

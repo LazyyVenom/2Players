@@ -279,6 +279,10 @@ input:focus-visible {
   max-width: 75ch;
   margin: 0;
 }
+.page-foot a {
+  margin-right: 10px;
+  white-space: nowrap;
+}
 
 @media (max-width: 1000px) and (orientation: portrait) {
   .feature {
