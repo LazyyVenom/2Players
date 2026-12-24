@@ -5,6 +5,7 @@ import { LIMITS, parseClientMessage } from '@2p/protocol'
 import type { Relay, ServerMessage } from '@2p/protocol'
 import { WebSocket, WebSocketServer } from 'ws'
 import { addressKey } from './address.ts'
+import { countryFrom } from './near.ts'
 import { Matchmaker } from './matchmaker.ts'
 
 const defaults = {
@@ -83,7 +84,9 @@ export async function startServer(options: ServerOptions = {}) {
     if (address !== undefined && matchmaker.socketsFrom(address) >= config.maxPerAddress) {
       return refuse('429 Too Many Requests')
     }
-    wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, address))
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      onConnection(ws, address, config.trustProxy ? countryFrom(req.headers['cf-ipcountry']) : undefined)
+    })
   })
 
   function send(socket: WebSocket, message: ServerMessage): void {
@@ -92,7 +95,7 @@ export async function startServer(options: ServerOptions = {}) {
     socket.send(JSON.stringify(message))
   }
 
-  function onConnection(socket: WebSocket, address: string | undefined): void {
+  function onConnection(socket: WebSocket, address: string | undefined, country: string | undefined): void {
     // ws closes the socket itself after an error such as an oversized message.
     socket.on('error', () => {})
 
@@ -104,7 +107,7 @@ export async function startServer(options: ServerOptions = {}) {
       return
     }
 
-    const client = matchmaker.add((message) => send(socket, message), address)
+    const client = matchmaker.add((message) => send(socket, message), address, country)
     socket.on('close', () => matchmaker.remove(client))
 
     let tokens = config.rateBurst

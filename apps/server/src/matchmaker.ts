@@ -43,6 +43,8 @@ export interface Client {
   readonly id: string
   readonly address: Address
   readonly send: (message: ServerMessage) => void
+  /** Only used to find someone close by. */
+  readonly country: string | undefined
   nickname: string
   state: State
   /** Place in line. Kept while a search continues after a failed pair. */
@@ -93,7 +95,7 @@ export class Matchmaker {
   }
 
   /** Without an address key the client counts as the only one at its address. */
-  add(send: Client['send'], addressKey?: string): Client {
+  add(send: Client['send'], addressKey?: string, country?: string): Client {
     const id = String(++this.counter)
     let address = addressKey === undefined ? undefined : this.addresses.get(addressKey)
     if (!address) {
@@ -101,7 +103,7 @@ export class Matchmaker {
       if (addressKey !== undefined) this.addresses.set(addressKey, address)
     }
     address.sockets++
-    const client: Client = { id, address, send, nickname: '', state: IDLE, order: null, failures: new Map(), lastOpponent: null }
+    const client: Client = { id, address, send, country, nickname: '', state: IDLE, order: null, failures: new Map(), lastOpponent: null }
     this.clients.set(id, client)
     return client
   }
@@ -181,9 +183,9 @@ export class Matchmaker {
       client.order = ++this.counter
       this.stats.searches++
     }
-    const { id, order, address, failures } = client
+    const { id, order, address, failures, country } = client
     const doubtful = address.failedInARow >= DOUBTFUL_AFTER
-    const entry = { id, gameId, order, address: address.key, doubtful, failures }
+    const entry = { id, gameId, order, address: address.key, doubtful, failures, country, reach: failures.size ? 2 : 0 } as const // a second try has waited enough
     const enter = () => {
       const avoid = client.lastOpponent
       if (avoid === null || !this.clients.has(avoid)) return this.queue.add(entry)
@@ -191,7 +193,7 @@ export class Matchmaker {
       state.timer = setTimeout(() => {
         client.lastOpponent = null
         this.queue.remove(id, gameId)
-        this.queue.add(entry)
+        this.queue.add({ ...entry, reach: 2 })
       }, this.options.avoidLastMs ?? AVOID_LAST_MS)
       this.queue.add({ ...entry, failures: new Map(failures).set(avoid, 1) })
     }

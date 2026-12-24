@@ -9,9 +9,9 @@ let mm: Matchmaker
 
 type Player = { client: Client; sent: ServerMessage[] }
 
-function player(): Player {
+function player(country?: string): Player {
   const sent: ServerMessage[] = []
-  return { client: mm.add((m) => sent.push(m)), sent }
+  return { client: mm.add((m) => sent.push(m), undefined, country), sent }
 }
 const search = (...players: Player[]) =>
   players.forEach((p) => mm.handle(p.client, { t: 'search', gameId, nickname: `n${p.client.id}` }))
@@ -44,6 +44,25 @@ describe('public queue', () => {
     expect(a.sent[0]).toEqual({ t: 'searching', gameId })
     expect(last(a)).toMatchObject({ t: 'matched', role: 'host', kind: 'public', opponent: `n${b.client.id}` })
     expect(last(b)).toMatchObject({ t: 'matched', role: 'guest', matchId: matchOf(a).matchId })
+  })
+
+  it('looks for someone close by first, then further away', () => {
+    const [india, japan, brazil, india2] = [player('IN'), player('JP'), player('BR'), player('IN')]
+    search(brazil, japan, india)
+    expect(mm.sizes()).toMatchObject({ queued: 3 })
+    search(india2)
+    expect(matchOf(india2).matchId).toBe(matchOf(india).matchId)
+    const nepal = player('NP')
+    search(nepal)
+    expect(mm.sizes()).toMatchObject({ queued: 3 })
+    vi.advanceTimersByTime(3000)
+    expect(matchOf(nepal).matchId).toBe(matchOf(japan).matchId)
+    const kenya = player('KE')
+    search(kenya)
+    expect(mm.sizes()).toMatchObject({ queued: 2 })
+    vi.advanceTimersByTime(3000)
+    expect(matchOf(kenya).matchId).toBe(matchOf(brazil).matchId)
+    expect(mm.sizes()).toMatchObject({ queued: 0 })
   })
 
   it('does not queue a player twice', () => {

@@ -34,7 +34,7 @@ Node 24 or newer is needed to run the TypeScript server directly. In production 
 ## How a match works
 
 1. The player picks a game and starts against the AI at once, while searching in the background.
-2. The server pairs two players and forwards their WebRTC setup messages.
+2. The server pairs two players and forwards their WebRTC setup messages. It looks in the same country first, after 3 seconds on the same continent, and after 6 anywhere. The country comes from Cloudflare's `CF-IPCountry` header.
 3. The browsers connect directly. The one who waited longest is the host, side 0, on the left.
 4. The host runs the simulation at 60 steps a second and sends snapshots at 30. The guest sends inputs and predicts ahead by replaying them.
 5. Chat goes over the same direct connection. The server never sees chat or gameplay.

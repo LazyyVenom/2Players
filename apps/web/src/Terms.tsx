@@ -45,6 +45,10 @@ export function Terms() {
           Your name and your age confirmation are kept in your own browser. Your name is sent to our server to set up a
           match and shown to your opponent.
         </p>
+        <p>
+          While you search, your IP address tells us your country, so that we can look for someone close by first. We
+          do not save it.
+        </p>
 
         <Link className={buttonClass('solid')} href="/">
           Back to the games
