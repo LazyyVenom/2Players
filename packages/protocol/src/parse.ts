@@ -1,5 +1,5 @@
 import { LIMITS } from './index.ts'
-import type { ClientMessage, ServerErrorCode, ServerMessage, SignalData } from './index.ts'
+import type { ClientMessage, Relay, ServerErrorCode, ServerMessage, SignalData } from './index.ts'
 
 // index.ts and this file import each other, so LIMITS may only be read inside functions.
 
@@ -64,6 +64,15 @@ function parseSignalMessage(m: Fields) {
   return isId(m.matchId) && data ? { t: 'signal' as const, matchId: m.matchId, data } : null
 }
 
+/** Without a usable relay the match can still connect directly. */
+function parseRelay(value: unknown): Relay | undefined {
+  if (!isObject(value)) return undefined
+  const { urls, username, credential } = value
+  if (!Array.isArray(urls) || !urls.length || urls.length > 4) return undefined
+  if (!urls.every((u) => isText(u, 200) && /^turns?:/.test(u))) return undefined
+  return isText(username, 200) && isText(credential, 200) ? { urls, username, credential } : undefined
+}
+
 export function parseClientMessage(raw: string): ClientMessage | null {
   const m = parseObject(raw)
   if (!m) return null
@@ -103,7 +112,8 @@ export function parseServerMessage(raw: string): ServerMessage | null {
       if (!isId(matchId) || !isId(gameId) || !isRawNickname(opponent)) return null
       if (role !== 'host' && role !== 'guest') return null
       if (kind !== 'public' && kind !== 'invite') return null
-      return { t: 'matched', matchId, role, kind, gameId, opponent: cleanNickname(opponent) }
+      const relay = parseRelay(m.relay)
+      return { t: 'matched', matchId, role, kind, gameId, opponent: cleanNickname(opponent), ...(relay && { relay }) }
     }
     case 'signal':
       return parseSignalMessage(m)

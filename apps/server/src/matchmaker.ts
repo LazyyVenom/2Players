@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import { GAME_IDS } from '@2p/protocol'
-import type { ClientMessage, MatchKind, ServerMessage, SignalData } from '@2p/protocol'
+import type { ClientMessage, MatchKind, Relay, ServerMessage, SignalData } from '@2p/protocol'
 import { MemoryQueue } from './queue.ts'
 import type { MatchQueue } from './queue.ts'
 
@@ -59,6 +59,7 @@ export interface MatchmakerOptions {
   matchTimeoutMs: number
   /** How long a new search avoids the last opponent. */
   avoidLastMs?: number
+  relay?: (() => Relay) | undefined
 }
 
 const IDLE: State = { kind: 'idle' }
@@ -263,8 +264,9 @@ export class Matchmaker {
     host.state = guest.state = { kind: 'matched', match }
     this.stats.pairs++
     const common = { t: 'matched', matchId: match.id, kind, gameId } as const
-    host.send({ ...common, role: 'host', opponent: guest.nickname })
-    guest.send({ ...common, role: 'guest', opponent: host.nickname })
+    const { relay } = this.options
+    host.send({ ...common, role: 'host', opponent: guest.nickname, ...(relay && { relay: relay() }) })
+    guest.send({ ...common, role: 'guest', opponent: host.nickname, ...(relay && { relay: relay() }) })
   }
 
   private endMatch(match: Match, ok: boolean): void {

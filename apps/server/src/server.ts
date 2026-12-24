@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import type { IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { LIMITS, parseClientMessage } from '@2p/protocol'
-import type { ServerMessage } from '@2p/protocol'
+import type { Relay, ServerMessage } from '@2p/protocol'
 import { WebSocket, WebSocketServer } from 'ws'
 import { addressKey } from './address.ts'
 import { Matchmaker } from './matchmaker.ts'
@@ -26,6 +26,8 @@ const defaults = {
   matchTimeoutMs: LIMITS.connectTimeoutMs + 5_000,
   statsIntervalMs: 60_000,
   shutdownGraceMs: 2_000,
+  /** Makes a relay login for one player. Without it, pairs can only connect directly. */
+  relay: undefined as (() => Relay) | undefined,
   log: (entry: Record<string, unknown>): void => console.log(JSON.stringify(entry)),
 }
 

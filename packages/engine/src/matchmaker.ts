@@ -147,7 +147,7 @@ export function createMatchmaker(
     pairing = { matchId, connection: { signal() {}, abort() {} } }
     const options: ConnectOptions = {
       role: m.role,
-      iceServers: o.iceServers,
+      iceServers: m.relay ? [...o.iceServers, m.relay] : o.iceServers,
       sendSignal: (data) => send({ t: 'signal', matchId, data }),
       onOpen(peer, seed) {
         send({ t: 'connection', matchId, ok: true })

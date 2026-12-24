@@ -6,6 +6,9 @@ export type SignalData =
   | { type: 'offer' | 'answer'; sdp: string }
   | { type: 'candidate'; candidate: string; sdpMid: string | null; sdpMLineIndex: number | null }
 
+/** Where to go, and the login for it, when two networks block a direct connection. */
+export interface Relay { urls: string[]; username: string; credential: string }
+
 export type ClientMessage =
   | { t: 'search'; gameId: string; nickname: string }
   /** Leaves the queue, closes an open invite and clears the failed-pair list. */
@@ -22,7 +25,7 @@ export type ServerErrorCode = 'bad_message' | 'rate_limited' | 'invite_not_found
 export type ServerMessage =
   | { t: 'searching'; gameId: string }
   | { t: 'invite:created'; code: string; gameId: string }
-  | { t: 'matched'; matchId: string; role: Role; kind: MatchKind; gameId: string; opponent: string }
+  | { t: 'matched'; matchId: string; role: Role; kind: MatchKind; gameId: string; opponent: string; relay?: Relay }
   | { t: 'signal'; matchId: string; data: SignalData }
   /** Opponent's socket dropped before the pair finished connecting. */
   | { t: 'peer:left'; matchId: string }

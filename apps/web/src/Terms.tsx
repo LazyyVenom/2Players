@@ -20,11 +20,15 @@ export function Terms() {
 
         <h2>Your IP address</h2>
         <p>
-          Online matches connect your browser directly to your opponent's browser. This can reveal your IP address to
+          Online matches connect your browser directly to your opponent's browser whenever they can. This can reveal your IP address to
           them, and an IP address can show your approximate location and internet provider. It applies to matches with
           strangers and with friends. If you do not want this, play only the AI.
         </p>
         <p>A public STUN server is contacted to set up the connection and also sees your IP address.</p>
+        <p>
+          Some networks block direct connections. The match then passes through a relay on our server, which also sees
+          your IP address. Your browser encrypts the match and the chat first, so the relay cannot read them.
+        </p>
 
         <h2>Chat with strangers</h2>
         <p>
@@ -32,8 +36,8 @@ export function Terms() {
           offensive or untrue. Do not share personal details. You can mute the chat or leave at any time.
         </p>
         <p>
-          Messages go directly between the two browsers. We do not receive or save them, so we cannot look into a
-          conversation afterwards. Your opponent can still copy or screenshot what you write.
+          Messages are encrypted between the two browsers. We cannot read them and do not save them, so we cannot look
+          into a conversation afterwards. Your opponent can still copy or screenshot what you write.
         </p>
 
         <h2>What is stored</h2>

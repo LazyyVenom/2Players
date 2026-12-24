@@ -19,7 +19,6 @@ A website where two people play quick 2-player games and chat while playing. Pla
 
 - Accounts, rankings, prizes, match history, payments.
 - Cheat prevention. A host can cheat; acceptable for casual play.
-- A relay (TURN) server. Some pairs will be unable to connect.
 - A database. Nothing in v1 needs one.
 - Reconnecting to a match after a page reload.
 
@@ -37,6 +36,8 @@ A website where two people play quick 2-player games and chat while playing. Pla
 3. **TypeScript frontend, Go backend running matches.** More matches per server, but physics maintained in two languages.
 
 For IP exposure, a relay for matches between strangers was considered and left out to keep v1 simple. Everyone connects directly, disclosed on the landing page and in the terms.
+
+Added after launch: 4 of 8 real pairs in ten minutes failed to connect, so a relay now steps in when a direct connection fails. It is coturn on the same machine. The matchmaking server gives each player a login that lasts four hours. The browsers encrypt everything, so the relay cannot read the game or the chat.
 
 ## Player flow
 
@@ -155,7 +156,7 @@ Phone in landscape (held upright, the pitch runs edge to edge with the buttons o
 
 ## Chat
 
-- Travels directly between the two browsers and is never stored.
+- Travels between the two browsers, encrypted, and is never stored.
 - Includes a message length limit, rate limit, basic word filter on the receiving side, and mute.
 - No report button in v1: the server never sees chat, so it could not verify a report.
 - Not shown in AI matches.
@@ -170,7 +171,7 @@ Indoor sports hall: flat blue court floor, overlapping coloured tape lines used 
 
 ## Open risk
 
-Target country and share of mobile-data players are unknown. Direct connections may fail often on some mobile networks. Test on real phones and carriers before launch, using the server's connection counts; if failures are too common, add a relay.
+Target country and share of mobile-data players are unknown. Direct connections may fail often on some mobile networks. The relay covers those that do. Watch the server's connection counts.
 
 ## Load and performance
 

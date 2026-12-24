@@ -39,7 +39,7 @@ Node 24 or newer is needed to run the TypeScript server directly. In production 
 4. The host runs the simulation at 60 steps a second and sends snapshots at 30. The guest sends inputs and predicts ahead by replaying them.
 5. Chat goes over the same direct connection. The server never sees chat or gameplay.
 
-There is no relay, so some pairs of networks cannot connect. Those players stay with the AI and the search goes on.
+When two networks block a direct connection, the match goes through a relay (coturn) instead, still encrypted between the browsers. If that fails too, the players stay with the AI and the search goes on.
 
 ## Rules to keep
 
@@ -82,4 +82,6 @@ Put `DEPLOY_HOST=user@host` in `.env.deploy`, which is not committed, then:
 
 The restart briefly drops anyone searching for a match. The machine hosts other sites, so test the nginx config before reloading it.
 
-Server settings: `HOST`, `PORT`, `MAX_CONNECTIONS`, `ALLOWED_ORIGINS`, and `TRUST_PROXY=1` only behind a proxy that sets `X-Real-IP`.
+Server settings: `HOST`, `PORT`, `MAX_CONNECTIONS`, `ALLOWED_ORIGINS`, `TURN_URLS` and `TURN_SECRET` for the relay, and `TRUST_PROXY=1` only behind a proxy that sets `X-Real-IP`.
+
+The relay's own settings are in `scripts/relay.conf` and `scripts/relay.service.conf`. It needs port 3478 (UDP and TCP) and UDP 61000-65535 open.
