@@ -6,7 +6,7 @@ Play a quick game against a random stranger and chat while you play. If you both
 
 ![Slapball: two players slap a ball at the same moment while four others cheer](apps/web/public/card.png)
 
-No account and no download. It works on phones and computers. If nobody is around, you play the AI while it keeps looking. You can also send a link to a friend. Online play is 18+.
+No account and no download. It works on phones and computers. If nobody is around, you play the computer while it keeps looking. You can also send a link to a friend. Online play is 18+.
 
 ## The games
 
@@ -18,7 +18,7 @@ More are coming, one at a time. Ideas are welcome in the [issues](https://github
 
 The two browsers connect directly to each other, or through a relay when their networks block that. The server pairs players and never sees the game or the chat. Everything is TypeScript, and all the art is hand-written SVG.
 
-[docs/design.md](docs/design.md) explains the design. [AGENTS.md](AGENTS.md) covers the code layout and how to add a game.
+[docs/design.md](docs/design.md) explains the design.
 
 ## Run it yourself
 
@@ -31,3 +31,7 @@ npm run dev:web
 ```
 
 Open two windows side by side to play yourself.
+
+## Licence
+
+[MIT](LICENSE)
