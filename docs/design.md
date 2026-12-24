@@ -131,7 +131,7 @@ The engine handles the loop, controls, matching, networking and AI switching. Ea
 
 ## Layout
 
-Phone in landscape (portrait shows a rotate prompt during matches):
+Phone in landscape (held upright, the pitch runs edge to edge with the buttons on a deck below it):
 
 ```
 +------------------------------------------+
@@ -146,6 +146,8 @@ Phone in landscape (portrait shows a rotate prompt during matches):
 - During a match, messages appear above the character who sent them. The message box and four quick messages sit in one row under the pitch; on touch screens they open over the top of it.
 - After a match, the whole conversation opens in a panel beside the result, keeping anything half typed. Enter jumps to the message box; Escape or sending goes back to the game. Typing does not move the player.
 - Skip and pause work against the AI only. After a match or a skip, the server avoids pairing the same two again for 20 seconds.
+- On Android, Play fills the screen and turns it sideways. Safari on iPhone does not allow that, so the upright layout has to be good enough to play on.
+- The site can be added to a home screen. A small service worker (`apps/web/public/sw.js`) keeps the files on the phone, so later visits start at once and the AI can be played offline.
 - Landing page: responsive grid of game cards.
 
 ## Chat
@@ -157,7 +159,7 @@ Phone in landscape (portrait shows a rotate prompt during matches):
 
 ## Disclosure
 
-The landing page carries a short visible notice, linked to the terms: "Matches connect you directly to your opponent, which can reveal your IP address and approximate location to them." The terms page repeats it and covers chat with strangers. The terms text is placeholder copy that needs a legal check before launch.
+The landing page carries a short visible notice, linked to the terms: "You connect directly to your opponent, who may see your IP address and approximate location." The terms page repeats it and covers chat with strangers. The terms text is placeholder copy that needs a legal check before launch.
 
 ## Visual direction
 

@@ -2,6 +2,9 @@ import type { Dispatch } from 'react'
 import { Button, CopyField, Dialog } from '@2p/ui'
 import type { FlowEvent, FlowState } from './flow.ts'
 
+/** Phones have their own sheet for sending things to people. On a computer copying is quicker. */
+const canShare = 'share' in navigator && matchMedia('(pointer: coarse)').matches
+
 interface Props {
   state: FlowState
   dispatch: Dispatch<FlowEvent>
@@ -23,11 +26,19 @@ export function InviteDialog({ state, dispatch, onAdult }: Props & { onAdult: (a
       </Dialog>
     )
   }
+  const link = `${location.origin}/i/${state.inviteCode}`
   return (
     <Dialog key="invite" title="Play a friend" onClose={close}>
       <p>Send this link to one friend. Keep this page open: the match starts when they join.</p>
       {state.inviteCode ? (
-        <CopyField label="Invite link" value={`${location.origin}/i/${state.inviteCode}`} />
+        <>
+          {canShare && (
+            <Button className="share" onClick={() => void navigator.share({ url: link }).catch(() => {})}>
+              Share link
+            </Button>
+          )}
+          <CopyField label="Invite link" value={link} />
+        </>
       ) : (
         <p role="status">
           {state.link === 'offline' ? "Can't reach the server. Trying again." : 'Making a link'}

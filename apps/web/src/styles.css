@@ -13,6 +13,50 @@ html {
 }
 body {
   margin: 0;
+  overscroll-behavior: none;
+}
+/* Fingers: no grey flash, no text picked up by a long press, no zoom on a double tap. */
+@media (pointer: coarse) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input,
+  .terms,
+  .ui-chat-list {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .me:active,
+  .cast-tile:active,
+  .match-top :is(a, button):active,
+  .ui-chat button:active {
+    opacity: 0.7;
+  }
+  .page-foot a {
+    padding: 14px 10px 14px 0;
+  }
+  .match[data-over] .ui-chat-quick button {
+    min-height: 44px;
+  }
+  .page-head .wordmark {
+    padding: 10px 0;
+  }
+  .match .match-leave {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 3px solid var(--ink);
+    background: var(--tape-white);
+    font-weight: 750;
+    text-decoration: none;
+  }
 }
 a {
   color: inherit;
@@ -235,18 +279,50 @@ input:focus-visible {
     padding: 20px var(--edge) 24px;
   }
 }
+/* Upright phones: the page is one screen, and the picture gives up the room for that. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .page-head {
+    min-height: 64px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: 8px;
+  }
+  .feature:only-child {
+    max-height: none;
+  }
+  .feature .feature-art {
+    min-height: 20dvh;
+  }
+  .feature .actions .ui-button {
+    flex: 1 1 100%;
+  }
+  .page-foot {
+    padding-top: 12px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    font-size: 13px;
+    line-height: 1.35;
+  }
+}
 @media (orientation: landscape) and (max-height: 500px) {
   .page-head {
-    min-height: 60px;
-    padding-top: 8px;
-    padding-bottom: 8px;
+    min-height: 54px;
+    padding-top: 5px;
+    padding-bottom: 5px;
   }
   .me-picture {
     width: 44px;
     height: 44px;
   }
   .feature {
-    min-height: 236px;
+    min-height: 210px;
+  }
+  .page-foot {
+    padding-top: 10px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .page-foot p {
+    max-width: none;
   }
   .feature-text {
     gap: 12px;
@@ -354,6 +430,14 @@ input:focus-visible {
   }
 }
 
+@media (orientation: portrait) and (max-height: 690px) {
+  .you .cast-lore {
+    display: none;
+  }
+  .you .cast-about {
+    min-height: 0;
+  }
+}
 /* Phones on their side: one screen, without the life story. */
 @media (orientation: landscape) and (max-height: 500px) {
   .ui-dialog:has(.you) {
@@ -819,7 +903,7 @@ input:focus-visible {
 /* Touch screens: the message box lies over the top of the pitch, clear of the keyboard. */
 .match[data-touch]:not([data-over]) .match-chat {
   position: absolute;
-  top: calc(var(--top) + 4px);
+  top: calc(var(--bar, var(--top)) + 4px);
   left: 0;
   right: 0;
   z-index: 2;
@@ -861,11 +945,57 @@ input:focus-visible {
     border-left: 0;
   }
 }
+@media (orientation: portrait) and (max-height: 620px) {
+  .match[data-over] .ui-chat-quick {
+    display: none;
+  }
+}
+
+.turn {
+  margin: 0;
+  padding: 4px 12px;
+  color: var(--tape-white);
+  font-size: 15px;
+}
+/* Phones held upright: the pitch runs edge to edge, and everything under it is a blue deck for thumbs. */
 @media (max-width: 600px) and (orientation: portrait) {
   .match {
-    --gap: 12px;
+    --gap: 0px;
     --top: 112px;
     --scoreboard-height: 40px;
+    background: linear-gradient(var(--paper) var(--top), var(--court) 0);
+  }
+  .match .match-top,
+  .match[data-online][data-over] .match-top {
+    width: calc(100% - 24px);
+  }
+  .pitch:has(.board) ~ .turn {
+    display: none;
+  }
+  .match .status {
+    padding: 8px 12px 0;
+    color: var(--tape-white);
+  }
+  .match .status .searching {
+    border-color: currentColor;
+  }
+  .match .status .searching::after {
+    background: var(--tape-yellow);
+  }
+  .match .stage :focus-visible {
+    outline-color: var(--tape-white);
+  }
+  .match .ui-touch {
+    height: clamp(96px, 100dvh - var(--top) - 50vw - 130px, 230px);
+    margin: 0;
+    padding: 8px 6px max(12px, env(safe-area-inset-bottom)) 12px;
+  }
+  .match .ui-touch-right {
+    padding-right: 12px;
+    padding-left: 6px;
+  }
+  .match .match-chat {
+    width: 100%;
   }
   .ui-scoreboard-name {
     padding: 0 6px;
@@ -876,12 +1006,12 @@ input:focus-visible {
     font-size: 44px;
   }
   .versus .ui-button {
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 12px;
     font-size: 15px;
   }
   .match-top {
-    grid-template: 'leave chat' 48px 'score score' 1fr / 1fr 1fr;
+    grid-template: 'leave chat' 54px 'score score' 1fr / 1fr 1fr;
     gap: 0;
   }
   .match:not([data-over]) .ui-chat-quick {
@@ -916,7 +1046,7 @@ input:focus-visible {
     aspect-ratio: auto;
   }
   .board .ui-button {
-    min-height: 42px;
+    min-height: 46px;
     padding: 0 10px;
     font-size: 14px;
   }
@@ -936,7 +1066,7 @@ input:focus-visible {
   .match[data-touch] {
     --foot: 0px;
     --thumbs: 0px;
-    --floor: min(88px, (100dvh - var(--top) - env(safe-area-inset-bottom)) * 0.232);
+    --floor: min(92px, (100dvh - env(safe-area-inset-bottom)) * 0.232);
     --thumb: clamp(180px, 28vw, 240px);
     --left: max(8px, env(safe-area-inset-left));
     --right: max(8px, env(safe-area-inset-right));
@@ -946,8 +1076,27 @@ input:focus-visible {
     width: auto;
     margin: 0 8px;
   }
-  .match-chat-toggle {
-    min-height: 40px;
+  /* The scoreboard hangs on the wall of the hall, so the pitch can have the whole height. */
+  .match[data-touch]:not([data-online][data-over]) {
+    --bar: 46px;
+    --top: 0px;
+  }
+  .match[data-touch]:not([data-online][data-over]) .match-top {
+    position: absolute;
+    top: 0;
+    left: env(safe-area-inset-left);
+    right: env(safe-area-inset-right);
+    z-index: 1;
+    height: var(--bar);
+  }
+  .match[data-touch]:not([data-online][data-over]) :is(.board, .versus) {
+    top: var(--bar);
+  }
+  .match[data-touch] .pitch-banner {
+    top: 30%;
+  }
+  .match[data-touch] .pitch-skip {
+    top: 18%;
   }
   .stage-area {
     align-content: start;
@@ -1021,36 +1170,6 @@ input:focus-visible {
   }
 }
 
-.rotate {
-  position: fixed;
-  inset: 0;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 24px;
-  background: var(--paper);
-  color: var(--ink);
-}
-.rotate svg {
-  width: 150px;
-}
-.rotate h2 {
-  margin: 28px 0 10px;
-  font-size: 34px;
-}
-.rotate p {
-  margin: 0 0 22px;
-}
-.rotate .actions {
-  align-items: center;
-  gap: 22px;
-}
-
-.page main:last-child {
-  padding-bottom: var(--edge);
-}
-
 /* Invite: the same panel, with whoever you pick standing in it. */
 .invite {
   grid-template-columns: 1.25fr 1fr;
@@ -1087,16 +1206,29 @@ input:focus-visible {
   .invite {
     grid-template-columns: minmax(0, 1fr);
   }
-  .invite .feature-art {
-    min-height: 20dvh;
+  .feature.invite .feature-art {
+    min-height: 0;
   }
   .invite form {
     max-width: none;
   }
 }
 @media (max-width: 480px) {
+  .invite .feature-text {
+    gap: 12px;
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+  .invite h1 {
+    font-size: 27px;
+  }
+  .invite form {
+    gap: 10px;
+  }
+  .invite .actions {
+    gap: 8px;
+  }
   .feature.invite .ui-button {
-    flex: 1 1 auto;
     min-height: 50px;
     padding: 0 14px;
     font-size: 16px;
@@ -1111,12 +1243,16 @@ input:focus-visible {
   .invite .feature-art {
     display: none;
   }
+  .invite .feature-text {
+    gap: 8px;
+    padding: 12px 20px;
+  }
   .invite h1 {
-    font-size: 28px;
+    font-size: 25px;
   }
   .invite form {
     grid-template-columns: 1fr 1.3fr;
-    gap: 14px 24px;
+    gap: 8px 24px;
     max-width: none;
   }
   .invite .cast-about {

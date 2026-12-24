@@ -5,6 +5,7 @@ import { findGame, games } from './games.ts'
 import { InvitePage } from './InvitePage.tsx'
 import { Landing } from './Landing.tsx'
 import { Page, Panel } from './Page.tsx'
+import { restoreScreen } from './phone.ts'
 import { Link, matchRoute, useUrl } from './router.tsx'
 import { loadNickname, saveNickname } from './storage.ts'
 import { Terms } from './Terms.tsx'
@@ -28,6 +29,7 @@ export function App() {
     document.title = title ? `${title} - 2Players` : '2Players'
     // Leaving an invite and opening it again should ask again.
     setJoined(null)
+    if (route.page !== 'play' && route.page !== 'invite') restoreScreen()
   }, [url, title])
 
   if (route.page === 'home') return <Landing nickname={nickname} onNickname={changeNickname} />

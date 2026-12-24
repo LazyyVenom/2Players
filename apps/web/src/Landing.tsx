@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { LIMITS } from '@2p/protocol'
 import { Button, buttonClass, Dialog, TextField } from '@2p/ui'
 import { CharacterPicker, svgUrl, usePortraits } from './CharacterPicker.tsx'
 import { games, type GameEntry } from './games.ts'
+import { fillScreen } from './phone.ts'
 import { Link } from './router.tsx'
 import { loadCharacter } from './storage.ts'
 
@@ -20,6 +21,11 @@ const preload = (game: GameEntry) => {
 export function Landing({ nickname, onNickname }: Props) {
   const [game, setGame] = useState(games[0]!)
   const { meta } = game
+  // A finger gives no warning before it taps, so the match is fetched once the page has settled.
+  useEffect(() => {
+    const timer = setTimeout(() => preload(game), 1200)
+    return () => clearTimeout(timer)
+  }, [game])
   return (
     <div className="page">
       <header className="page-head">
@@ -39,6 +45,7 @@ export function Landing({ nickname, onNickname }: Props) {
                 aria-label={`Play ${meta.name}`}
                 onPointerEnter={() => preload(game)}
                 onFocus={() => preload(game)}
+                onClick={() => void fillScreen()}
               >
                 Play
               </Link>
@@ -72,8 +79,8 @@ export function Landing({ nickname, onNickname }: Props) {
 
       <footer className="page-foot">
         <p>
-          Online play is 18+. Matches connect you directly to your opponent, which can reveal your IP address and
-          approximate location to them. <Link href="/terms">Read the terms</Link>
+          Online play is 18+. You connect directly to your opponent, who may see your IP address and approximate
+          location. <Link href="/terms">Terms</Link>
         </p>
       </footer>
     </div>

@@ -8,6 +8,8 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
   useEffect(() => {
     const dialog = ref.current
     dialog?.showModal()
+    // Otherwise the first text field takes focus and a phone covers the dialog with its keyboard.
+    if (window.matchMedia?.('(pointer: coarse)').matches) dialog?.focus()
     return () => dialog?.close()
   }, [])
 
@@ -15,6 +17,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
     <dialog
       ref={ref}
       className="ui-dialog"
+      tabIndex={-1}
       aria-labelledby={id}
       onCancel={(e) => {
         e.preventDefault()

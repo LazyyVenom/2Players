@@ -13,6 +13,7 @@ import { LIMITS } from '@2p/protocol'
 import { Button, ChatPanel, Scoreboard, TouchControls, type TouchButton } from '@2p/ui'
 import { svgUrl, usePortraits } from '../CharacterPicker.tsx'
 import { findGame } from '../games.ts'
+import { buzz } from '../phone.ts'
 import { Link, navigate } from '../router.tsx'
 import { loadCharacter } from '../storage.ts'
 import { Board } from './Board.tsx'
@@ -65,20 +66,22 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
   const { matchNo } = state
   const matchSeed = useMemo(() => match?.seed ?? crypto.getRandomValues(new Uint32Array(1))[0]!, [matchNo])
   // Reported straight from the session, so a new match can never inherit the last one's result.
+  const touch = useMedia('(any-pointer: coarse)')
+  const goals = useRef(0)
   function onView(next: MatchView) {
     setView(next)
+    const total = next.hud.score[0] + next.hud.score[1]
+    if (touch && total > goals.current) buzz(60)
+    goals.current = total
     if (next.result) {
       dispatch({ type: 'finished', matchNo, outcome: { winner: next.result.winner, score: next.hud.score } })
     }
   }
 
-  const touch = useMedia('(any-pointer: coarse)')
   const portraitPhone = useMedia('(orientation: portrait) and (max-width: 600px) and (pointer: coarse)')
-  const [upright, setUpright] = useState(false)
-  const askToRotate = portraitPhone && !upright
 
   // The first AI match waits for the invite dialog, since the player opened that and not the match.
-  const running = phase === 'online' || (phase === 'ai' && !askToRotate && !(state.inviteOpen && matchNo === 1))
+  const running = phase === 'online' || (phase === 'ai' && !(state.inviteOpen && matchNo === 1))
 
   const over = state.outcome !== null
   const peer = match?.peer
@@ -185,7 +188,7 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
         <Scoreboard
           left={{ name: names[0]!, score: score[0], picture: picture(cast[0]) }}
           right={{ name: names[1]!, score: score[1], picture: picture(cast[1]) }}
-          secondsLeft={view?.hud.secondsLeft ?? 0}
+          secondsLeft={view?.hud.secondsLeft ?? 60}
         />
         {online && touch && !over && (
           <button
@@ -195,6 +198,11 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
             onClick={() => (chatOpen ? setChatOpen(false) : openChat())}
           >
             Chat{unread > 0 && <b aria-label={`${unread} unread`}>{unread}</b>}
+          </button>
+        )}
+        {!online && touch && running && !over && !paused && (
+          <button type="button" className="match-chat-toggle" onClick={() => session.current?.togglePause()}>
+            Pause
           </button>
         )}
       </header>
@@ -292,14 +300,15 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
           {!online && (
             <Status state={state} touch={touch} onKeys={() => setKeysOpen(true)} dispatch={dispatch} onAdult={setAdult} />
           )}
+          {portraitPhone && !over && <p className="turn">Turn your phone for a bigger pitch</p>}
         </div>
       </div>
 
       {touch && !(online && over) && (
         <TouchControls
           buttons={touchButtons(meta)}
-          disabled={askToRotate}
           onChange={(mask) => {
+            if (mask & ~touchMask.current) buzz(8)
             touchMask.current = mask
             session.current?.setTouchInput(mask)
           }}
@@ -332,23 +341,6 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
 
       {phase === 'ai' && state.inviteOpen && <InviteDialog state={state} dispatch={dispatch} onAdult={setAdult} />}
       {phase === 'ai' && state.problem && <ProblemDialog state={state} dispatch={dispatch} />}
-
-      {askToRotate && (
-        <div className="rotate">
-          <svg viewBox="0 0 120 90" aria-hidden="true">
-            <path d="M8 4h36v72H8z" fill="none" stroke="currentColor" strokeWidth="6" />
-            <path d="M52 48h62v36H52z" fill="none" stroke="#1f5fa8" strokeWidth="6" />
-          </svg>
-          <h2>Turn your phone sideways</h2>
-          <p>The pitch is wide. If your screen is locked upright you can still play, only smaller.</p>
-          <div className="actions">
-            <Button look="line" onClick={() => setUpright(true)}>
-              Play upright
-            </Button>
-            <Link href="/">Leave</Link>
-          </div>
-        </div>
-      )}
     </main>
   )
 }

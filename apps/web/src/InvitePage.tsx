@@ -4,6 +4,7 @@ import { Button, buttonClass, TextField } from '@2p/ui'
 import { CharacterPicker, svgUrl, usePortraits } from './CharacterPicker.tsx'
 import { games } from './games.ts'
 import { Page, Panel } from './Page.tsx'
+import { fillScreen } from './phone.ts'
 import { Link } from './router.tsx'
 import { loadAdult, loadCharacter, saveAdult } from './storage.ts'
 
@@ -22,6 +23,7 @@ export function InvitePage({ nickname, onNickname, onJoin }: Props) {
   function join(e: FormEvent) {
     e.preventDefault()
     saveAdult(true)
+    void fillScreen()
     onJoin()
   }
 
@@ -29,8 +31,8 @@ export function InvitePage({ nickname, onNickname, onJoin }: Props) {
     <Page
       foot={
         <>
-          Online play is 18+. Joining connects you directly to your friend, which can reveal your IP address and
-          approximate location to them. <Link href="/terms">Read the terms</Link>
+          Online play is 18+. You connect directly to your friend, who may see your IP address and approximate
+          location. <Link href="/terms">Terms</Link>
         </>
       }
     >

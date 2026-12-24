@@ -1,0 +1,16 @@
+{
+  "name": "2Players",
+  "short_name": "2Players",
+  "description": "Two-player games against a stranger, a friend or the AI.",
+  "id": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbf4e3",
+  "theme_color": "#fbf4e3",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
