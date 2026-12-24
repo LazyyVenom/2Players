@@ -19,7 +19,11 @@ export function usePortraits(game: GameEntry): string[] {
 export const svgUrl = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`
 
 /** The choice is saved at once and read again when a match starts. */
-export function CharacterPicker({ game, onPick }: { game: GameEntry; onPick?: (index: number) => void }) {
+export function CharacterPicker({ game, onPick, lore = true }: {
+  game: GameEntry
+  onPick?: (index: number) => void
+  lore?: boolean
+}) {
   const { meta } = game
   const [picked, setPicked] = useState(() => loadCharacter(meta))
   const portraits = usePortraits(game)
@@ -51,7 +55,7 @@ export function CharacterPicker({ game, onPick }: { game: GameEntry; onPick?: (i
         <p className="cast-name">
           <b>{chosen.name}</b> {chosen.title}
         </p>
-        <p className="cast-lore">{chosen.lore}</p>
+        {lore && <p className="cast-lore">{chosen.lore}</p>}
       </div>
     </fieldset>
   )

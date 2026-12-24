@@ -21,8 +21,8 @@ export function Landing({ nickname, onNickname }: Props) {
   const [game, setGame] = useState(games[0]!)
   const { meta } = game
   return (
-    <div className="landing">
-      <header className="landing-head">
+    <div className="page">
+      <header className="page-head">
         <h1>2Players</h1>
         <You key={meta.id} game={game} nickname={nickname} onNickname={onNickname} />
       </header>
@@ -70,7 +70,7 @@ export function Landing({ nickname, onNickname }: Props) {
         )}
       </main>
 
-      <footer className="landing-foot">
+      <footer className="page-foot">
         <p>
           Online play is 18+. Matches connect you directly to your opponent, which can reveal your IP address and
           approximate location to them. <Link href="/terms">Read the terms</Link>

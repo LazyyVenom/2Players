@@ -61,8 +61,8 @@
     color: var(--tape-yellow);
   }
   .ui-button-line:hover {
-    background: var(--tape-white);
-    color: var(--ink);
+    background: var(--ink);
+    color: var(--tape-white);
     box-shadow: none;
   }
   .ui-button-text:hover {

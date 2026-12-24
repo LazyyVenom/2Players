@@ -15,6 +15,7 @@ import { svgUrl, usePortraits } from '../CharacterPicker.tsx'
 import { findGame } from '../games.ts'
 import { Link, navigate } from '../router.tsx'
 import { loadCharacter } from '../storage.ts'
+import { Board } from './Board.tsx'
 import { InviteDialog, ProblemDialog } from './dialogs.tsx'
 import type { Intent } from './flow.ts'
 import { HeadBubbles } from './HeadBubbles.tsx'
@@ -243,7 +244,7 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
               </div>
             )}
             {paused && !over && (
-              <div className="pitch-board">
+              <Board picture={picture(cast[mySide])}>
                 <h2>Paused</h2>
                 <div className="actions">
                   <Button onClick={() => session.current?.togglePause()}>
@@ -253,12 +254,15 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
                     Restart <kbd aria-hidden="true">R</kbd>
                   </Button>
                 </div>
-              </div>
+              </Board>
             )}
             {phase === 'online' && view?.paused === 'opponent-away' && (
-              <div className="pitch-board" role="status">
-                <p>Waiting for {themName}. The match ends if they are away for 10 seconds.</p>
-              </div>
+              <Board picture={picture(cast[1 - mySide])}>
+                <div role="status">
+                  <h2>Waiting</h2>
+                  <p>{themName} is away. The match ends after 10 seconds.</p>
+                </div>
+              </Board>
             )}
             {online && !over && (
               <HeadBubbles
@@ -332,8 +336,8 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
       {askToRotate && (
         <div className="rotate">
           <svg viewBox="0 0 120 90" aria-hidden="true">
-            <path d="M8 4h36v72H8z" fill="none" stroke="#fff" strokeWidth="6" />
-            <path d="M52 48h62v36H52z" fill="none" stroke="#f4c20d" strokeWidth="6" />
+            <path d="M8 4h36v72H8z" fill="none" stroke="currentColor" strokeWidth="6" />
+            <path d="M52 48h62v36H52z" fill="none" stroke="#1f5fa8" strokeWidth="6" />
           </svg>
           <h2>Turn your phone sideways</h2>
           <p>The pitch is wide. If your screen is locked upright you can still play, only smaller.</p>

@@ -1,8 +1,10 @@
-import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
-import { Button } from '@2p/ui'
+import { Component, lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { Button, buttonClass } from '@2p/ui'
+import { svgUrl } from './CharacterPicker.tsx'
 import { findGame, games } from './games.ts'
 import { InvitePage } from './InvitePage.tsx'
 import { Landing } from './Landing.tsx'
+import { Page, Panel } from './Page.tsx'
 import { Link, matchRoute, useUrl } from './router.tsx'
 import { loadNickname, saveNickname } from './storage.ts'
 import { Terms } from './Terms.tsx'
@@ -49,11 +51,32 @@ export function App() {
     )
   }
   return (
-    <main className="plain">
-      <h1>Page not found</h1>
-      <p>
-        <Link href="/">Go to the games</Link>
-      </p>
+    <Page>
+      <Panel title="Page not found" picture={svgUrl(games[0]!.art)}>
+        <p>The link may be old, or missing a piece.</p>
+        <div className="actions">
+          <Link className={buttonClass('solid')} href="/">
+            Go to the games
+          </Link>
+        </div>
+      </Panel>
+    </Page>
+  )
+}
+
+/** The match screen's own shape, so nothing jumps when it arrives. */
+function LoadingMatch() {
+  return (
+    <main className="match" style={{ '--ratio': 2 } as CSSProperties}>
+      <div className="match-top" />
+      <div className="stage-area">
+        <div className="stage">
+          <div className="pitch">
+            <p className="pitch-banner">Loading</p>
+          </div>
+          <div className="status" />
+        </div>
+      </div>
     </main>
   )
 }
@@ -61,7 +84,7 @@ export function App() {
 function Loading({ children }: { children: ReactNode }) {
   return (
     <LoadError>
-      <Suspense fallback={<p className="loading">Loading</p>}>{children}</Suspense>
+      <Suspense fallback={<LoadingMatch />}>{children}</Suspense>
     </LoadError>
   )
 }
@@ -74,11 +97,14 @@ class LoadError extends Component<{ children: ReactNode }, { failed: boolean }> 
   override render() {
     if (!this.state.failed) return this.props.children
     return (
-      <main className="plain">
-        <h1>The game didn't load</h1>
-        <p>Check your connection, then reload the page.</p>
-        <Button onClick={() => location.reload()}>Reload</Button>
-      </main>
+      <Page>
+        <Panel title="The game didn't load" picture={svgUrl(games[0]!.art)}>
+          <p>Check your connection, then reload the page.</p>
+          <div className="actions">
+            <Button onClick={() => location.reload()}>Reload</Button>
+          </div>
+        </Panel>
+      </Page>
     )
   }
 }

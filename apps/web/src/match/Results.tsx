@@ -2,6 +2,7 @@ import { useEffect, useRef, type Dispatch } from 'react'
 import type { Side } from '@2p/engine'
 import { Button, buttonClass } from '@2p/ui'
 import { Link } from '../router.tsx'
+import { Board } from './Board.tsx'
 import type { FlowEvent, FlowState } from './flow.ts'
 
 interface Props {
@@ -26,47 +27,44 @@ export function Results({ state, mySide, themName, picture, dispatch, onRematch 
   }, [])
 
   return (
-    <section className="results" aria-labelledby="result">
-      <div className="results-picture">{picture && <img src={picture} alt="" />}</div>
-      <div className="results-text">
-        <h2 id="result" tabIndex={-1} ref={heading}>
-          {title} <span className="results-score">{score.join('-')}</span>
-        </h2>
-        {online && (
-          <p role="status">
-            {state.opponentGone
-              ? `${themName} left.`
-              : state.rematch === 'offered'
-                ? `${themName} wants a rematch.`
-                : state.rematch === 'asked'
-                  ? `Waiting for ${themName} to accept.`
-                  : ''}
-          </p>
+    <Board picture={picture} labelledBy="result">
+      <h2 id="result" tabIndex={-1} ref={heading}>
+        {title} <span className="board-score">{score.join('-')}</span>
+      </h2>
+      {online && (
+        <p role="status">
+          {state.opponentGone
+            ? `${themName} left.`
+            : state.rematch === 'offered'
+              ? `${themName} wants a rematch.`
+              : state.rematch === 'asked'
+                ? `Waiting for ${themName} to accept.`
+                : ''}
+        </p>
+      )}
+      <div className="actions">
+        {online ? (
+          <>
+            {!state.opponentGone && (
+              <Button disabled={state.rematch === 'asked'} onClick={onRematch}>
+                Rematch <kbd aria-hidden="true">R</kbd>
+              </Button>
+            )}
+            <Button look={state.opponentGone ? 'solid' : 'line'} onClick={() => dispatch({ type: 'find-anyone' })}>
+              Find another <kbd aria-hidden="true">N</kbd>
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button onClick={() => dispatch({ type: 'play-ai-again' })}>
+              Play the AI again <kbd aria-hidden="true">Enter</kbd>
+            </Button>
+            <Link className={buttonClass('line')} href="/">
+              Home
+            </Link>
+          </>
         )}
-        <div className="actions">
-          {online ? (
-            <>
-              {!state.opponentGone && (
-                <Button disabled={state.rematch === 'asked'} onClick={onRematch}>
-                  Rematch <kbd aria-hidden="true">R</kbd>
-                </Button>
-              )}
-              <Button look={state.opponentGone ? 'solid' : 'line'} onClick={() => dispatch({ type: 'find-anyone' })}>
-                Find another <kbd aria-hidden="true">N</kbd>
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button onClick={() => dispatch({ type: 'play-ai-again' })}>
-                Play the AI again <kbd aria-hidden="true">Enter</kbd>
-              </Button>
-              <Link className={buttonClass('line')} href="/">
-                Home
-              </Link>
-            </>
-          )}
-        </div>
       </div>
-    </section>
+    </Board>
   )
 }
