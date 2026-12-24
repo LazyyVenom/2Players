@@ -35,12 +35,20 @@ export function saveAdult(adult: boolean) {
   else write(session, '2p.adult', 'no')
 }
 
-/** Position in the game's character list. Stored by id, so the list can grow. */
+/** For browsers that remember nothing, so the character still stays the same until the page closes. */
+const picked = new Map<string, number>()
+
+/** Position in the game's character list. Stored by id, so the list can grow. A new player gets a random one. */
 export function loadCharacter(meta: GameMeta): number {
+  const cast = meta.characters ?? []
   const id = read(local, `2p.character.${meta.id}`)
-  return Math.max(0, meta.characters?.findIndex((c) => c.id === id) ?? 0)
+  const saved = cast.findIndex((c) => c.id === id)
+  if (saved >= 0) return saved
+  if (!picked.has(meta.id)) saveCharacter(meta, Math.floor(Math.random() * cast.length))
+  return picked.get(meta.id)!
 }
 export function saveCharacter(meta: GameMeta, index: number) {
+  picked.set(meta.id, index)
   const id = meta.characters?.[index]?.id
   if (id) write(local, `2p.character.${meta.id}`, id)
 }
