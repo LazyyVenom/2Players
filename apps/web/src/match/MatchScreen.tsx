@@ -229,8 +229,9 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
         <div className="stage">
           <div className="pitch">
             {game && (
+              // Keys here must differ between neighbours, or an old match can be left running unseen.
               <Pitch
-                key={matchNo}
+                key={`pitch ${matchNo}`}
                 game={game}
                 running={running}
                 create={(canvas) =>
@@ -246,7 +247,7 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
                 onView={onView}
               />
             )}
-            {banner && !paused && <p key={banner} className="pitch-banner">{banner}</p>}
+            {banner && !paused && <p key={`banner ${banner}`} className="pitch-banner">{banner}</p>}
             {banner && !paused && !online && (
               <Button className="pitch-skip" onClick={() => session.current?.skip()}>
                 Skip <kbd aria-hidden="true">Enter</kbd>
@@ -292,7 +293,7 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
             )}
             {online && !over && (
               <HeadBubbles
-                key={matchNo}
+                key={`bubbles ${matchNo}`}
                 lines={chat.lines}
                 playing={phase === 'online'}
                 mySide={mySide}
