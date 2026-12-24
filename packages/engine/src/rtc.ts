@@ -17,7 +17,7 @@ export type Connect = (o: ConnectOptions) => Connection
 
 /** Raise this when the messages between browsers change. Pages of different versions then never hear
  *  each other, so an old tab fails to connect instead of playing a broken match. */
-const PEER_VERSION = 1
+const PEER_VERSION = 2
 const MAX_BUFFERED = 65_536
 /** Lets the goodbye message leave before the connection is torn down. */
 const CLOSE_DELAY_MS = 300

@@ -6,10 +6,10 @@ export interface TouchButton {
   value: number
   label: string
   zone: 'left' | 'right'
-  icon?: 'left' | 'right' | 'up'
+  icon?: 'left' | 'right' | 'up' | 'hand'
 }
 
-const ICONS = { left: 'M15 4 6 12l9 8z', right: 'M9 4l9 8-9 8z', up: 'M4 15l8-9 8 9z' }
+const ICONS = { left: 'M15 4 6 12l9 8z', right: 'M9 4l9 8-9 8z', up: 'M4 15l8-9 8 9z', hand: 'M6.6 12h11.6v3.5a5.6 5.6 0 0 1-5.6 5.5h-1.2c-2 0-3.3-.9-4.2-2.6L3.7 14' }
 
 /**
  * Two groups of hold-down buttons for thumbs. Each finger is tracked on its own and can slide
@@ -154,7 +154,8 @@ function Zone({ name, disabled, buttons, mask, onHold }: ZoneProps) {
         <div key={b.value} className="ui-touch-button" data-held={(mask & b.value) !== 0 || undefined}>
           {b.icon ? (
             <svg viewBox="0 0 24 24" role="img" aria-label={b.label}>
-              <path d={ICONS[b.icon]} fill="currentColor" />
+              <path d={ICONS[b.icon]} fill="currentColor" stroke="currentColor" strokeWidth={b.icon === 'hand' ? 2.4 : 0} strokeLinecap="round" strokeLinejoin="round" />
+              {b.icon === 'hand' && <path d="M7.8 12V6M11.1 11V3.6M14.3 11V4.2M17.2 12V7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />}
             </svg>
           ) : (
             <span>{b.label}</span>

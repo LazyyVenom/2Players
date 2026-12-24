@@ -1,14 +1,17 @@
 /**
  * Binary packets between the two browsers. Everything read here is untrusted: readPacket returns null
  * for anything malformed. Layout: u8 type, u8 small value, u16 epoch, u32 number, then type-specific data.
+ * After changing a layout, raise PEER_VERSION in rtc.ts.
  */
 import type { Input, Side } from './types.ts'
 
 export const MAX_PACKET = 16_384
 export const MAX_INPUTS = 16
+/** How many of the host's next inputs a snapshot can carry. */
+export const MAX_COMING = 4
 
 export type Packet =
-  | { type: 'snapshot'; epoch: number; step: number; ack: number; hostInput: Input; state: ArrayBuffer }
+  | { type: 'snapshot'; epoch: number; step: number; ack: number; hostInput: Input; coming: Uint8Array; state: ArrayBuffer }
   | { type: 'input'; epoch: number; lastSeq: number; inputs: Uint8Array }
   | { type: 'final'; epoch: number; step: number; winner: Side | null; state: ArrayBuffer }
 
@@ -25,10 +28,16 @@ function packet(type: number, small: number, epoch: number, num: number, headSiz
   return { bytes, view }
 }
 
-export function writeSnapshot(epoch: number, step: number, ack: number, hostInput: Input, state: ArrayBuffer): ArrayBuffer {
-  const { bytes, view } = packet(SNAPSHOT, hostInput, epoch, step, 12, state.byteLength)
+/** `coming` holds the inputs the host has already pressed but not yet played, oldest first. */
+export function writeSnapshot(
+  epoch: number, step: number, ack: number, hostInput: Input, state: ArrayBuffer, coming: readonly Input[] = [],
+): ArrayBuffer {
+  const count = Math.min(coming.length, MAX_COMING)
+  const { bytes, view } = packet(SNAPSHOT, hostInput, epoch, step, 13 + count, state.byteLength)
   view.setUint32(8, ack)
-  bytes.set(new Uint8Array(state), 12)
+  bytes[12] = count
+  for (let i = 0; i < count; i++) bytes[13 + i] = coming[i]!
+  bytes.set(new Uint8Array(state), 13 + count)
   return bytes.buffer
 }
 
@@ -53,9 +62,15 @@ export function readPacket(data: unknown): Packet | null {
   const epoch = view.getUint16(2)
   const num = view.getUint32(4)
   switch (view.getUint8(0)) {
-    case SNAPSHOT:
-      if (data.byteLength < 12) return null
-      return { type: 'snapshot', epoch, step: num, ack: view.getUint32(8), hostInput: small, state: data.slice(12) }
+    case SNAPSHOT: {
+      if (data.byteLength < 13) return null
+      const count = view.getUint8(12)
+      if (count > MAX_COMING || data.byteLength < 13 + count) return null
+      return {
+        type: 'snapshot', epoch, step: num, ack: view.getUint32(8), hostInput: small,
+        coming: new Uint8Array(data, 13, count), state: data.slice(13 + count),
+      }
+    }
     case INPUT:
       if (small > MAX_INPUTS || small > num || data.byteLength !== 8 + small) return null
       return { type: 'input', epoch, lastSeq: num, inputs: new Uint8Array(data, 8) }

@@ -1082,14 +1082,23 @@ input:focus-visible {
   .match .stage :focus-visible {
     outline-color: var(--tape-white);
   }
+  /* The whole deck feels touches. The keys only show where. */
   .match .ui-touch {
+    --key: min(76px, 20vw);
+    align-items: center;
     height: clamp(96px, 100dvh - var(--top) - 50vw - 130px, 230px);
     margin: 0;
-    padding: 8px 6px max(12px, env(safe-area-inset-bottom)) 12px;
+    padding: 8px 0 max(12px, env(safe-area-inset-bottom)) 16px;
   }
   .match .ui-touch-right {
-    padding-right: 12px;
-    padding-left: 6px;
+    justify-content: flex-end;
+    padding-right: 16px;
+    padding-left: 0;
+  }
+  .match .ui-touch-button:not([data-held]) {
+    border-color: rgb(255 255 255 / 0.6);
+    background: rgb(255 255 255 / 0.1);
+    color: var(--tape-white);
   }
   .match .match-chat {
     width: 100%;
@@ -1142,6 +1151,27 @@ input:focus-visible {
     min-height: 0;
     aspect-ratio: auto;
   }
+  .match[data-touch]:not([data-online]) .pitch:has(.board) {
+    height: calc(100dvh - var(--top) - 120px - env(safe-area-inset-bottom));
+  }
+  .match:not([data-online]) .board {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+  .match:not([data-online]) .board-text {
+    gap: 14px;
+    padding: 18px 16px;
+  }
+  .match:not([data-online]) .board h2 {
+    font-size: 36px;
+  }
+  .match:not([data-online]) .board .ui-button {
+    min-height: 52px;
+    padding: 0 18px;
+    font-size: 17px;
+  }
+  .match .status .ui-button-text {
+    padding: 0;
+  }
   .board .ui-button {
     min-height: 46px;
     padding: 0 10px;
@@ -1164,7 +1194,6 @@ input:focus-visible {
     --foot: 0px;
     --thumbs: 0px;
     --floor: min(92px, (100dvh - env(safe-area-inset-bottom)) * 0.232);
-    --thumb: clamp(180px, 28vw, 240px);
     --left: max(8px, env(safe-area-inset-left));
     --right: max(8px, env(safe-area-inset-right));
     grid-template: 'top' var(--top) 'stage' minmax(0, 1fr) / minmax(0, 1fr);
@@ -1181,8 +1210,8 @@ input:focus-visible {
   .match[data-touch]:not([data-online][data-over]) .match-top {
     position: absolute;
     top: 0;
-    left: env(safe-area-inset-left);
-    right: env(safe-area-inset-right);
+    left: 0;
+    right: 0;
     z-index: 1;
     height: var(--bar);
   }
@@ -1199,20 +1228,22 @@ input:focus-visible {
     align-content: start;
   }
   .ui-touch {
+    --key: min(64px, var(--floor));
     position: absolute;
-    bottom: calc(env(safe-area-inset-bottom) + 4px);
-    width: var(--thumb);
-    height: calc(var(--floor) - 4px);
+    bottom: max(6px, env(safe-area-inset-bottom) - 12px);
+    align-items: flex-end;
+    width: 34vw;
+    height: calc(var(--floor) + 24px);
     margin: 0;
+  }
+  .ui-touch-right {
+    justify-content: flex-end;
   }
   .ui-touch-left {
     left: var(--left);
   }
   .ui-touch-right {
     right: var(--right);
-  }
-  .match[data-touch]:not([data-online][data-over]) .board {
-    bottom: 24.2%;
   }
   .match[data-touch] .versus b {
     top: 5%;
@@ -1237,33 +1268,30 @@ input:focus-visible {
   .match[data-over] .ui-chat-quick {
     display: none;
   }
+  /* A few words under the Leave button, out of the way of the thumbs. */
   .match[data-touch] .status {
     position: fixed;
-    bottom: calc(env(safe-area-inset-bottom) + 4px);
-    left: calc(var(--left) + var(--thumb) + 8px);
-    right: calc(var(--right) + var(--thumb) + 8px);
-    flex-wrap: wrap;
-    align-content: center;
-    justify-content: center;
-    gap: 0 10px;
-    height: calc(var(--floor) - 4px);
+    top: 48px;
+    left: var(--left);
+    gap: 0 8px;
+    height: auto;
+    min-height: 28px;
     padding: 0 8px;
-    border: 3px solid var(--ink);
-    background: var(--paper);
-    font-size: 15px;
+    background: rgb(251 244 227 / 0.8);
+    font-size: 14px;
     line-height: 1.15;
-    text-align: center;
   }
-  .match[data-touch] .status:not(:has(> .ui-button + .ui-button)) {
-    flex-wrap: nowrap;
+  .match[data-touch] .status .searching {
+    scale: 0.7;
+    margin: 0 -8px;
   }
   .match[data-touch] .status .ui-button {
     min-height: 44px;
     padding: 0 12px;
-    white-space: nowrap;
+    font-size: 15px;
   }
   .match[data-touch] .status .ui-button-text {
-    min-height: 34px;
+    padding: 0 4px;
   }
 }
 

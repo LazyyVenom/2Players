@@ -2,8 +2,8 @@
 import { buttonMask } from './controls.ts'
 import type { PeerLink } from './link.ts'
 import type { MatchView } from './session.ts'
-import { BUTTON_MASK, CHARACTER_SHIFT, SNAPSHOT_HZ, STEP_HZ, type GameModule, type Input, type Result } from './types.ts'
-import { writeFinal, writeInputs, writeSnapshot, type Packet } from './wire.ts'
+import { BUTTON_MASK, Button, CHARACTER_SHIFT, SNAPSHOT_HZ, STEP_HZ, type GameModule, type Input, type Result } from './types.ts'
+import { MAX_COMING, writeFinal, writeInputs, writeSnapshot, type Packet } from './wire.ts'
 
 export interface Match<S> {
   /** Draw a blend of these two. They are the same object while nothing moves. */
@@ -142,6 +142,10 @@ abstract class OnlineMatch<S> implements Match<S> {
 const TICKS_PER_SNAPSHOT = STEP_HZ / SNAPSHOT_HZ
 const MAX_QUEUE = 16
 const TRIM_EVERY = 30
+/** The host's own buttons wait this share of the round trip, so the guest hears of them in time. */
+const DELAY_SHARE = 0.4
+/** The wait changes by one step at a time, this often, so nobody notices it move. */
+const DELAY_EVERY = 20
 
 export class HostMatch<S> extends OnlineMatch<S> {
   protected readonly ownPacket = 'snapshot'
@@ -154,6 +158,11 @@ export class HostMatch<S> extends OnlineMatch<S> {
   private received = 0
   private ack = 0
   private lowestQueue = Infinity
+  /** Our own buttons, pressed but not yet played. */
+  private coming: Input[] = []
+  private delay = 0
+  /** Steps between the guest pressing something and hearing back, smoothed. */
+  private roundTrip = 0
 
   constructor(game: GameModule<S, any>, link: PeerLink, seed: number, look: Input = 0) {
     super(game, link, seed, [look, 0])
@@ -165,7 +174,7 @@ export class HostMatch<S> extends OnlineMatch<S> {
     this.check()
     if (this.live && this.guestReady) {
       this.prev = this.game.clone(this.curr)
-      this.inputs[0] = input & this.mask
+      this.inputs[0] = this.nextOwnInput(input & this.mask)
       this.inputs[1] = this.nextGuestInput()
       this.game.step(this.curr, this.inputs)
       this.stepNo++
@@ -178,13 +187,15 @@ export class HostMatch<S> extends OnlineMatch<S> {
     }
     // Snapshots continue while paused so the guest knows we are here.
     if (!this.result && this.guestReady && ++this.ticks % TICKS_PER_SNAPSHOT === 0) {
-      this.link.sendState(writeSnapshot(this.epoch, this.stepNo, this.ack, this.inputs[0], this.game.encode(this.curr)))
+      this.link.sendState(writeSnapshot(this.epoch, this.stepNo, this.ack, this.inputs[0], this.game.encode(this.curr), this.coming))
     }
   }
 
   protected receive(p: Packet) {
     if (p.type !== 'input') return
     this.guestReady = true
+    // The guest repeats every input we have not confirmed, so their number is the round trip.
+    this.roundTrip += (p.inputs.length - this.roundTrip) * 0.05
     const first = p.lastSeq - p.inputs.length + 1
     for (let i = 0; i < p.inputs.length; i++) {
       const seq = first + i
@@ -193,6 +204,17 @@ export class HostMatch<S> extends OnlineMatch<S> {
       this.queue.push({ seq, input: p.inputs[i]! & this.mask })
     }
     if (this.queue.length > MAX_QUEUE) this.queue.splice(0, this.queue.length - MAX_QUEUE)
+  }
+
+  private nextOwnInput(input: Input): Input {
+    if (this.stepNo % DELAY_EVERY === 0) {
+      this.delay += Math.sign(Math.min(MAX_COMING, Math.round(this.roundTrip * DELAY_SHARE)) - this.delay)
+    }
+    this.coming.push(input)
+    if (this.coming.length <= this.delay) return this.inputs[0]
+    let next = this.coming.shift()!
+    while (this.coming.length > this.delay) next |= this.coming.shift()! // a shorter wait must not lose a press
+    return next
   }
 
   private nextGuestInput(): Input {
@@ -214,8 +236,13 @@ export class HostMatch<S> extends OnlineMatch<S> {
 
 /** Without news from the host for this many steps, stop guessing. */
 const MAX_PENDING = 60
-/** Corrections are blended in over this many steps. */
-const EASE_STEPS = 6
+/** With no word from the host for this many steps, take it that they stopped running. */
+const TRUST_STEPS = 4
+const RUNNING = Button.Left | Button.Right
+/** How much of a correction is still to come after each step. */
+const EASE = 0.88
+/** After this many steps nothing of a correction is left to see. */
+const SETTLE_STEPS = 40
 
 export class GuestMatch<S> extends OnlineMatch<S> {
   protected readonly ownPacket = 'input'
@@ -225,13 +252,16 @@ export class GuestMatch<S> extends OnlineMatch<S> {
   private synced = false
   private lastStep = -1
   private hostInput: Input = 0
+  /** What the host will do next, as far as we have been told. */
+  private coming: Uint8Array = new Uint8Array()
+  /** Steps guessed since the last snapshot. */
+  private ahead = 0
   /** Inputs the host has not confirmed; the last one has sequence number link.inputSeq. */
   private pending: Input[] = []
-  /** Superseded predictions, oldest first. They keep moving while they fade out, so nothing jumps. */
-  private fading: { state: S; left: number }[] = []
+  /** What is on screen. It moves by the same rules and glides towards the prediction, so nothing jumps. */
+  private shown: S | null = null
+  private settling = 0
   private inputs: [Input, Input] = [0, 0]
-  /** The picture is out of date even if nothing moved. */
-  private dirty = false
 
   constructor(game: GameModule<S, any>, link: PeerLink, seed: number, look: Input = 0) {
     super(game, link, seed, [0, look])
@@ -249,16 +279,17 @@ export class GuestMatch<S> extends OnlineMatch<S> {
       this.pending.push(input & this.mask)
       try {
         this.advance(this.predicted, input & this.mask)
-        for (const f of this.fading) this.advance(f.state, input & this.mask)
+        if (this.shown) this.advance(this.shown, input & this.mask)
+        this.ahead++
       } catch {
         // The host sent a state the game cannot handle. Wait for a better one.
         this.synced = false
-        this.fading.length = 0
+        this.shown = null
       }
     }
     if (!this.result) this.link.sendState(writeInputs(this.epoch, this.link.inputSeq, this.pending))
     this.prev = this.curr
-    if (move || this.dirty || this.fading.length) this.compose()
+    if (move || this.settling > 0) this.compose()
   }
 
   protected receive(p: Packet) {
@@ -291,7 +322,9 @@ export class GuestMatch<S> extends OnlineMatch<S> {
       this.game.hud(state)
       const next = this.game.clone(state)
       this.hostInput = p.hostInput & this.mask
-      for (let i = this.pending.length - pendingAfter; i < this.pending.length; i++) this.advance(next, this.pending[i]!)
+      this.coming = p.coming
+      this.ahead = 0
+      for (let i = this.pending.length - pendingAfter; i < this.pending.length; i++, this.ahead++) this.advance(next, this.pending[i]!)
       this.replacePrediction(next)
       this.hudState = state
     } catch { return }
@@ -304,27 +337,29 @@ export class GuestMatch<S> extends OnlineMatch<S> {
     const old = this.predicted
     const a = this.game.hud(old).score, b = this.game.hud(next).score
     this.predicted = next
-    this.dirty = true
-    if (this.synced && a[0] === b[0] && a[1] === b[1]) this.fading.push({ state: old, left: EASE_STEPS })
-    else this.fading.length = 0 // positions reset after a goal; blending would drag everything across the pitch
+    this.settling = SETTLE_STEPS
+    if (!this.synced || a[0] !== b[0] || a[1] !== b[1]) this.shown = null // positions reset after a goal; blending would drag everything across the pitch
   }
 
   private advance(state: S, input: Input) {
     if (this.game.result(state)) return
-    this.inputs[0] = this.hostInput
+    this.inputs[0] = this.guessHost()
     this.inputs[1] = input
     this.game.step(state, this.inputs)
   }
 
+  private guessHost(): Input {
+    const { coming, ahead } = this
+    if (ahead < coming.length) return coming[ahead]! & this.mask
+    const last = coming.length ? coming[coming.length - 1]! & this.mask : this.hostInput
+    return ahead - coming.length > TRUST_STEPS ? last & ~RUNNING : last
+  }
+
   private compose() {
-    for (const f of this.fading) f.left--
-    while (this.fading[0] && this.fading[0].left <= 0) this.fading.shift()
-    let shown = this.game.clone(this.predicted)
-    for (let i = this.fading.length - 1; i >= 0; i--) {
-      const f = this.fading[i]!
-      shown = this.game.interpolate(shown, f.state, f.left / EASE_STEPS)
-    }
-    this.curr = shown
-    this.dirty = false
+    this.settling--
+    this.shown = this.shown && this.settling > 0
+      ? this.game.interpolate(this.shown, this.predicted, 1 - EASE)
+      : this.game.clone(this.predicted)
+    this.curr = this.game.clone(this.shown)
   }
 }

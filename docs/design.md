@@ -89,7 +89,9 @@ games/slapball    first game (working name)
 ### Match networking
 
 - The host's browser runs the physics at a fixed 60 steps/s and sends snapshots about 30 times/s.
-- The guest sends inputs, predicts its own player locally, and smooths the ball and opponent between snapshots.
+- The guest sends inputs, predicts the match ahead locally, and glides to corrections instead of jumping.
+- The host's own buttons wait up to 4 steps (67 ms), less on a quick connection, and are sent ahead in the snapshot. The guest then guesses less.
+- When the guest runs out of news it assumes the opponent has stopped running, which is wrong by less than assuming they run on.
 - Two WebRTC data channels: unordered without retransmits for inputs and snapshots; reliable ordered for chat, score, countdown and match end.
 - Snapshots carry the full state, so a lost one does not matter.
 - If the host's tab is hidden or messages stop, the match pauses with a notice. After 10 seconds it ends and the remaining player goes back to an AI match and searching.
@@ -121,7 +123,7 @@ The engine handles the loop, controls, matching, networking and AI switching. Ea
 - Hits from your own goalmouth are weak, so camping in goal does not pay.
 - Six characters, each with a short story. Looks only: they all play the same. The bib shows the side.
 - Goals and ball bounce are tuned higher to suit the extra reach.
-- Controls: left, right, jump, hit. Arrow keys or WASD plus space on desktop; on-screen buttons on touch.
+- Controls: left, right, jump, hit. Arrow keys or WASD plus space on desktop; small see-through symbols on touch.
 - 60-second match, most goals wins; a tie goes to next-goal-wins for up to 30 seconds, then a draw.
 - After a goal, positions reset with a short pause.
 - Small custom physics: circles, walls, goal posts, gravity. No physics library.

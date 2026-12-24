@@ -32,7 +32,7 @@ import { useMedia } from './useMedia.ts'
 const QUICK = ['Nice one', 'Lucky', 'Oops', 'Again?'] as const
 const TWICE_MS = 2000
 
-const ICONS: Record<number, TouchButton['icon']> = { [Bit.Left]: 'left', [Bit.Right]: 'right' }
+const ICONS: Record<number, TouchButton['icon']> = { [Bit.Left]: 'left', [Bit.Right]: 'right', [Bit.Jump]: 'up', [Bit.Action]: 'hand' }
 
 const touchButtons = (meta: GameMeta): TouchButton[] =>
   meta.controls.map((c) => ({ value: c.button, label: c.label, zone: c.zone, icon: ICONS[c.button] }))
@@ -323,7 +323,7 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
         </div>
       </div>
 
-      {touch && !(online && over) && (
+      {touch && !over && !paused && (
         <TouchControls
           buttons={touchButtons(meta)}
           onChange={(mask) => {

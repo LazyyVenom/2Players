@@ -1,6 +1,7 @@
 import type { Dispatch } from 'react'
 import { Button } from '@2p/ui'
 import type { FlowEvent, FlowState } from './flow.ts'
+import { useMedia } from './useMedia.ts'
 
 interface Props {
   state: FlowState
@@ -10,8 +11,12 @@ interface Props {
   onAdult: (adult: boolean) => void
 }
 
-/** The line under the pitch: what is happening online, and what the player can do about it. */
+/**
+ * What is happening online, and what the player can do about it. A line under the pitch, or on a
+ * phone held sideways a few words in the corner.
+ */
 export function Status({ state, touch, onKeys, dispatch, onAdult }: Props) {
+  const brief = useMedia('(orientation: landscape) and (max-height: 500px)') && touch
   const keys = !touch && (
     <Button look="text" className="status-keys" onClick={onKeys}>
       Keys <kbd aria-hidden="true">?</kbd>
@@ -21,7 +26,7 @@ export function Status({ state, touch, onKeys, dispatch, onAdult }: Props) {
   if (state.adult === null && state.intent.kind === 'public') {
     return (
       <div className="status status-ask">
-        <p>Play online? Are you 18 or older?</p>
+        <p>{brief ? 'Online? 18 or older?' : 'Play online? Are you 18 or older?'}</p>
         <div>
           <Button onClick={() => onAdult(true)}>Yes</Button>
           <Button look="line" onClick={() => onAdult(false)}>
@@ -34,7 +39,7 @@ export function Status({ state, touch, onKeys, dispatch, onAdult }: Props) {
   if (state.adult !== true) {
     return (
       <div className="status">
-        <p role="status">You're playing the AI only.</p>
+        {!brief && <p role="status">You're playing the AI only.</p>}
         <Button look="text" onClick={() => dispatch({ type: 'ask-age' })}>
           Play online
         </Button>
@@ -47,8 +52,8 @@ export function Status({ state, touch, onKeys, dispatch, onAdult }: Props) {
   return (
     <div className="status">
       {busy && <span className="searching" aria-hidden="true" />}
-      <p role="status">{describe(state)}</p>
-      <Action state={state} dispatch={dispatch} />
+      <p role="status">{brief ? describeBriefly(state) : describe(state)}</p>
+      <Action state={state} dispatch={dispatch} brief={brief} />
       {keys}
     </div>
   )
@@ -68,20 +73,30 @@ export function describe({ link, notice, intent }: FlowState): string {
   return 'Searching for a player'
 }
 
-function Action({ state, dispatch }: Pick<Props, 'state' | 'dispatch'>) {
+function describeBriefly({ link, notice, intent }: FlowState): string {
+  if (link === 'offline') return 'Offline'
+  if (typeof link === 'object') return 'Server busy'
+  if (intent.kind === 'create') return 'Waiting'
+  if (intent.kind === 'join') return 'Connecting'
+  return notice?.kind === 'left' ? 'They left. Searching' : 'Searching'
+}
+
+function Action({ state, dispatch, brief }: Pick<Props, 'state' | 'dispatch'> & { brief: boolean }) {
   if (state.intent.kind === 'create') {
     return (
       <>
         <Button look="text" onClick={() => dispatch({ type: 'show-invite', open: true })}>
           Show link
         </Button>
-        <Button look="text" onClick={() => dispatch({ type: 'find-anyone' })}>
-          Play anyone
-        </Button>
+        {!brief && (
+          <Button look="text" onClick={() => dispatch({ type: 'find-anyone' })}>
+            Play anyone
+          </Button>
+        )}
       </>
     )
   }
-  if (state.intent.kind === 'join') return null
+  if (state.intent.kind === 'join' || brief) return null
   return (
     <Button look="text" onClick={() => dispatch({ type: 'play-friend' })}>
       Play a friend

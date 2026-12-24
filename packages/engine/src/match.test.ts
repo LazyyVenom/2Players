@@ -56,7 +56,7 @@ describe('online match', () => {
     t.input.host = t.input.guest = 0
     await wait(1000)
     expect(t.host.curr.step).toBeGreaterThan(300)
-    expect(t.guest.curr.x).toEqual(t.host.curr.x)
+    for (const i of [0, 1] as const) expect(t.guest.curr.x[i]).toBeCloseTo(t.host.curr.x[i], 1) // it glides there
     expect(t.host.curr.x).not.toEqual([0, 0])
     expect(worstJump).toBeLessThan(5)
   })

@@ -389,7 +389,7 @@ kbd {
 /* TouchControls */
 .ui-touch {
   display: flex;
-  gap: 6px;
+  gap: 14px;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -401,25 +401,24 @@ kbd {
 }
 .ui-touch-button {
   display: grid;
-  flex: 1;
+  flex: none;
   place-items: center;
-  min-width: 56px;
-  min-height: 56px;
-  border: 3px solid var(--ink);
-  background: var(--paper);
+  width: var(--key, 64px);
+  height: var(--key, 64px);
+  border: 2px solid rgb(11 28 51 / 0.45);
+  border-radius: 50%;
+  background: rgb(251 244 227 / 0.22);
   color: var(--ink);
-  font-size: 20px;
-  font-weight: 800;
-  font-stretch: 116%;
 }
 .ui-touch-button > * {
   pointer-events: none;
 }
 .ui-touch-button svg {
-  width: 38px;
-  height: 38px;
+  width: 54%;
+  height: 54%;
 }
 .ui-touch-button[data-held] {
-  background: var(--tape-yellow);
+  border-color: var(--ink);
+  background: rgb(244 194 13 / 0.85);
   color: var(--ink);
 }
