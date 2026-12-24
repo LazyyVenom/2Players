@@ -14,6 +14,7 @@ Read `docs/design.md` for the reasoning behind the design.
 | `packages/protocol` | Messages between browser and server, and their validation |
 | `packages/ui` | Reusable React components with no app or game knowledge |
 | `games/slapball` | The game: rules, bot, SVG art, characters |
+| `prototypes` | Games being tried out. Never part of the site. Run one with `npx vite prototypes/<name>` |
 
 ## Commands
 
@@ -54,6 +55,8 @@ There is no relay, so some pairs of networks cannot connect. Those players stay 
 - Ask before adding a dependency. Keep landing JavaScript under 150 KB gzipped and each game under 150 KB.
 
 ## Adding a game
+
+The live site has one game, Slapball. Others are added one at a time, each finished and tested before it is listed.
 
 1. Create `games/<name>` exporting a `GameModule` (see `packages/engine/src/types.ts`).
 2. Add one entry to `apps/web/src/games.ts`.
