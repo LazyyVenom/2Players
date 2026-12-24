@@ -37,7 +37,8 @@ export function Landing({ nickname, onNickname }: Props) {
         <section className="feature" aria-labelledby="game">
           <div className="feature-text">
             <h2 id="game">{meta.name}</h2>
-            <p>{meta.tagline}</p>
+            <p className="feature-tagline">{meta.tagline}</p>
+            <p className="feature-how">Play a random stranger. If you both want a rematch, you keep playing.</p>
             <div className="actions">
               <Link
                 className={buttonClass('solid')}
@@ -79,7 +80,7 @@ export function Landing({ nickname, onNickname }: Props) {
 
       <footer className="page-foot">
         <p>
-          Online play is 18+. You connect directly to your opponent, who may see your IP address and approximate
+          Online play is 18+. You usually connect directly to your opponent, who may see your IP address and approximate
           location. <Link href="/terms">Terms</Link>
         </p>
       </footer>

@@ -253,6 +253,13 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
                 Skip <kbd aria-hidden="true">Enter</kbd>
               </Button>
             )}
+            {banner && !paused && !online && !touch && matchNo === 1 && score[0] + score[1] === 0 && (
+              <p className="pitch-note pitch-keys">
+                <span><kbd>←</kbd> <kbd>→</kbd> move</span>
+                <span><kbd>↑</kbd> jump</span>
+                <span><kbd>Space</kbd> hit</span>
+              </p>
+            )}
             {phase === 'countdown' && (
               <div className="versus">
                 {cast.map((c, i) => (
