@@ -531,9 +531,31 @@ input:focus-visible {
 .match .ui-scoreboard {
   grid-area: score;
 }
-.match-chat-toggle {
+.match-tools {
+  display: flex;
   grid-area: chat;
+  gap: 8px;
   justify-self: end;
+}
+.match-sound {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 3px solid var(--ink);
+  background: var(--tape-white);
+  color: inherit;
+  cursor: pointer;
+}
+.match-sound[aria-pressed='false'] {
+  background: none;
+}
+.match-sound svg {
+  width: 26px;
+  height: 26px;
+}
+.match-chat-toggle {
   min-height: 44px;
   padding: 0 14px;
   border: 3px solid var(--ink);
@@ -639,6 +661,62 @@ input:focus-visible {
   background: var(--tape-white);
   content: '';
   transform: rotate(45deg);
+}
+
+/* Movement for the moments that matter. Only position, size and tilt change, which costs a phone nothing. */
+@keyframes slam {
+  from {
+    scale: 2.2;
+    rotate: -7deg;
+    opacity: 0;
+  }
+}
+@keyframes from-left {
+  from {
+    translate: -100%;
+  }
+}
+@keyframes from-right {
+  from {
+    translate: 100%;
+  }
+}
+@keyframes rise {
+  from {
+    translate: 0 70%;
+  }
+}
+@keyframes hop {
+  to {
+    translate: 0 -5%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pitch-banner,
+  .versus strong,
+  .board-score {
+    animation: slam 0.32s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  }
+  .board-score {
+    animation-delay: 0.15s;
+  }
+  .versus > div {
+    animation: from-left 0.28s ease-out;
+  }
+  .versus > div + div {
+    animation-name: from-right;
+  }
+  .board-picture {
+    overflow: hidden;
+  }
+  .board-picture img {
+    animation: rise 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  .board[data-cheer] .board-picture img {
+    animation:
+      rise 0.35s cubic-bezier(0.3, 1.4, 0.5, 1),
+      hop 0.24s 0.45s ease-out 10 alternate;
+  }
 }
 
 /* Who is playing whom, during the 3-2-1. */

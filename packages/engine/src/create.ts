@@ -3,6 +3,7 @@ import { PeerLink } from './link.ts'
 import { Listeners } from './listeners.ts'
 import { AiMatch, GuestMatch, HostMatch, type Match } from './match.ts'
 import type { MatchSession, MatchView, Peer } from './session.ts'
+import { speaker } from './speaker.ts'
 import { Stage } from './stage.ts'
 import { Stepper } from './stepper.ts'
 import { CHARACTER_SHIFT, type GameModule, type Side } from './types.ts'
@@ -39,6 +40,7 @@ function run<S>(
   const buttons = new ButtonState()
   const stopKeyboard = listenToKeyboard(game.meta.controls, buttons, () => started && !match.result)
   const stepper = new Stepper()
+  const hear = game.listen?.(side)
   const views = new Listeners<MatchView>()
   let started = false
   let destroyed = false
@@ -59,6 +61,7 @@ function run<S>(
     frame = requestAnimationFrame(onFrame) // first, so one bad frame cannot stop the loop
     const t = stepper.advance(now, step)
     stage.draw(match.prev === match.curr ? match.curr : game.interpolate(match.prev, match.curr, t))
+    hear?.(match.curr, match.hudState, speaker)
     publish()
   }
 

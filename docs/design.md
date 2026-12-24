@@ -147,6 +147,7 @@ Phone in landscape (held upright, the pitch runs edge to edge with the buttons o
 - After a match, the whole conversation opens in a panel beside the result, keeping anything half typed. Enter jumps to the message box; Escape or sending goes back to the game. Typing does not move the player.
 - Skip and pause work against the AI only. After a match or a skip, the server avoids pairing the same two again for 20 seconds.
 - On Android, Play fills the screen and turns it sideways. Safari on iPhone does not allow that, so the upright layout has to be good enough to play on.
+- Sounds are made in the browser from tones and noise, so they add nothing to the download. Each game says what to play by comparing one picture with the next; sound never touches the match itself. On by default, with a button and the M key to turn them off.
 - The site can be added to a home screen. A small service worker (`apps/web/public/sw.js`) keeps the files on the phone, so later visits start at once and the AI can be played offline.
 - Landing page: responsive grid of game cards.
 

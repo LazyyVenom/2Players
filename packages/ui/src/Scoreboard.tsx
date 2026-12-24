@@ -25,11 +25,11 @@ export function Scoreboard({ left, right, secondsLeft }: ScoreboardProps) {
       <div aria-hidden="true" className="ui-scoreboard-row">
         <span className="ui-scoreboard-picture">{left.picture && <img src={left.picture} alt="" />}</span>
         <span className="ui-scoreboard-name">{left.name}</span>
-        <span className="ui-scoreboard-score">{left.score}</span>
+        <span key={`l${left.score}`} className="ui-scoreboard-score">{left.score}</span>
         <span className="ui-scoreboard-clock" data-late={secondsLeft <= 10 || undefined}>
           {formatClock(secondsLeft)}
         </span>
-        <span className="ui-scoreboard-score">{right.score}</span>
+        <span key={`r${right.score}`} className="ui-scoreboard-score">{right.score}</span>
         <span className="ui-scoreboard-name">{right.name}</span>
         <span className="ui-scoreboard-picture">{right.picture && <img src={right.picture} alt="" />}</span>
       </div>

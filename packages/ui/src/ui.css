@@ -252,6 +252,19 @@ kbd {
   color: var(--tape-white);
   font-size: calc(var(--size) * 0.42);
 }
+.ui-scoreboard-score {
+  animation: ui-pop 0.4s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+@keyframes ui-pop {
+  from {
+    scale: 1.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-scoreboard-score {
+    animation: none;
+  }
+}
 .ui-scoreboard-clock[data-late] {
   background: var(--tape-red);
 }

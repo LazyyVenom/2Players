@@ -27,7 +27,7 @@ export function Results({ state, mySide, themName, picture, dispatch, onRematch 
   }, [])
 
   return (
-    <Board picture={picture} labelledBy="result">
+    <Board picture={picture} labelledBy="result" cheer={winner !== null}>
       <h2 id="result" tabIndex={-1} ref={heading}>
         {title} <span className="board-score">{score.join('-')}</span>
       </h2>

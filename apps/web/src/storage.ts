@@ -21,6 +21,10 @@ const session = () => sessionStorage
 export const loadNickname = () => read(local, '2p.nickname') ?? ''
 export const saveNickname = (name: string) => write(local, '2p.nickname', name)
 
+/** Sound is on until someone turns it off. */
+export const loadMuted = () => read(local, '2p.muted') === 'yes'
+export const saveMuted = (muted: boolean) => write(local, '2p.muted', muted ? 'yes' : 'no')
+
 /** null means not asked yet. A "no" lasts for the tab, a "yes" for the browser. */
 export function loadAdult(): boolean | null {
   if (read(local, '2p.adult') === 'yes') return true

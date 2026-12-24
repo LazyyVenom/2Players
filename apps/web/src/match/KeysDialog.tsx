@@ -25,6 +25,7 @@ export function KeysDialog({ meta, online, quick, onClose }: {
           [['P'], 'Pause'],
           [['R'], 'Restart'],
         ] as [string[], string][])),
+    [['M'], 'Sound on or off'],
     [['F'], 'Full screen'],
     [['Esc', 'Esc'], 'Leave'],
   ]

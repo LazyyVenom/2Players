@@ -1,4 +1,6 @@
 /** The contract every game implements. Nothing here knows about a specific game. */
+import type { Speaker } from './speaker.ts'
+export type { Speaker }
 
 /** One byte: pressed buttons in the low four bits, the player's character in the high four. */
 export const Button = { Left: 1, Right: 2, Jump: 4, Action: 8 } as const
@@ -69,4 +71,9 @@ export interface GameModule<S = unknown, A = unknown> {
   skip?(state: S): void
   /** Where a speech bubble for each player should point, in logical units. */
   heads?(state: S): [Point, Point]
+  /**
+   * Starts listening to one match for the player on `side`. What it returns is called for every
+   * picture and plays whatever just happened. It must not change either state.
+   */
+  listen?(side: Side): (seen: S, sure: S, out: Speaker) => void
 }

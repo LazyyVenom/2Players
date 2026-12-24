@@ -4,6 +4,7 @@ import {
   Button as Bit,
   createAiSession,
   createOnlineSession,
+  speaker,
   type GameMeta,
   type GameModule,
   type MatchSession,
@@ -15,7 +16,7 @@ import { svgUrl, usePortraits } from '../CharacterPicker.tsx'
 import { findGame } from '../games.ts'
 import { buzz } from '../phone.ts'
 import { Link, navigate } from '../router.tsx'
-import { loadCharacter } from '../storage.ts'
+import { loadCharacter, loadMuted, saveMuted } from '../storage.ts'
 import { Board } from './Board.tsx'
 import { InviteDialog, ProblemDialog } from './dialogs.tsx'
 import type { Intent } from './flow.ts'
@@ -132,6 +133,13 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
     setNote(what)
   }
 
+  const [muted, setMuted] = useState(loadMuted)
+  useEffect(() => {
+    speaker.muted = muted
+    saveMuted(muted)
+  }, [muted])
+  useEffect(() => speaker.attach(), [])
+
   const paused = view?.paused === 'self'
   const findAnother = () => dispatch({ type: 'find-anyone' })
   const playAgain = () => dispatch({ type: 'play-ai-again' })
@@ -139,6 +147,7 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
   const quick = QUICK.map((text, i) => [i + 1, () => void (chat.send(text) || setNote('Not sent. Wait a moment'))])
   useKeys({
     '?': () => setKeysOpen(true),
+    m: () => setMuted(!muted),
     f: () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch(() => {}),
     escape: () => twice('Press Esc again to leave', () => navigate('/')),
     ...(online
@@ -156,7 +165,8 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
   })
 
   // Online matches have already had their 3-2-1, so the game's own is not shown on top of it.
-  const banner = running && !state.outcome && !(online && /^\d$/.test(view?.hud.banner ?? '')) ? view?.hud.banner : null
+  const called = view?.hud.banner ?? null
+  const banner = !running || over ? null : online && /^\d$/.test(called ?? '') ? 'Ready' : called
 
   const mySide = match?.side ?? 0
   const themName = match?.opponent ?? 'AI'
@@ -190,21 +200,29 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
           right={{ name: names[1]!, score: score[1], picture: picture(cast[1]) }}
           secondsLeft={view?.hud.secondsLeft ?? 60}
         />
-        {online && touch && !over && (
-          <button
-            type="button"
-            className="match-chat-toggle"
-            aria-expanded={chatOpen}
-            onClick={() => (chatOpen ? setChatOpen(false) : openChat())}
-          >
-            Chat{unread > 0 && <b aria-label={`${unread} unread`}>{unread}</b>}
+        <div className="match-tools">
+          <button type="button" className="match-sound" aria-label="Sound" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor" />
+              <path d={muted ? 'M16 9l6 6M22 9l-6 6' : 'M16 8.5q3 3.5 0 7M19 5.5q6 6.5 0 13'} fill="none" stroke="currentColor" strokeWidth="2.4" />
+            </svg>
           </button>
-        )}
-        {!online && touch && running && !over && !paused && (
-          <button type="button" className="match-chat-toggle" onClick={() => session.current?.togglePause()}>
-            Pause
-          </button>
-        )}
+          {online && touch && !over && (
+            <button
+              type="button"
+              className="match-chat-toggle"
+              aria-expanded={chatOpen}
+              onClick={() => (chatOpen ? setChatOpen(false) : openChat())}
+            >
+              Chat{unread > 0 && <b aria-label={`${unread} unread`}>{unread}</b>}
+            </button>
+          )}
+          {!online && touch && running && !over && !paused && (
+            <button type="button" className="match-chat-toggle" onClick={() => session.current?.togglePause()}>
+              Pause
+            </button>
+          )}
+        </div>
       </header>
 
       <div className="stage-area">
@@ -228,7 +246,7 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
                 onView={onView}
               />
             )}
-            {banner && !paused && <p className="pitch-banner">{banner}</p>}
+            {banner && !paused && <p key={banner} className="pitch-banner">{banner}</p>}
             {banner && !paused && !online && (
               <Button className="pitch-skip" onClick={() => session.current?.skip()}>
                 Skip <kbd aria-hidden="true">Enter</kbd>
