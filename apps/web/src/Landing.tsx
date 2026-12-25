@@ -38,7 +38,7 @@ export function Landing({ nickname, onNickname }: Props) {
       <main>
         <section className="feature" aria-labelledby="game">
           <div className="feature-text">
-            <h2 id="game">{meta.name}</h2>
+            <h2 id="game" data-long={meta.name.length > 8 || undefined}>{meta.name}</h2>
             <p className="feature-tagline">{meta.tagline}</p>
             <p className="feature-how">Play a random stranger. If you both want a rematch, you keep playing.</p>
             <div className="actions">

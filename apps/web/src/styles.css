@@ -389,6 +389,21 @@ input:focus-visible {
   }
 }
 
+/* Beside the picture a longer name gets smaller letters, so it stays on one line. */
+@media (min-width: 1001px) and (min-height: 501px), (orientation: landscape) and (min-height: 501px) {
+  .feature h2[data-long] {
+    font-size: clamp(30px, 4.9vw, 80px);
+    white-space: nowrap;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 760px) {
+  .feature h2[data-long] {
+    font-size: 30px;
+    white-space: nowrap;
+  }
+}
+
 /* Off the faces, which fill the picture on a phone. */
 @media (max-width: 1000px) and (orientation: portrait) {
   .feature .feature-online {

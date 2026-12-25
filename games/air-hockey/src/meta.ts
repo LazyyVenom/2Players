@@ -6,7 +6,7 @@ import { H, MALLET_R, RAIL, REACH_X, W } from './table.ts'
 export const airHockeyMeta: GameMeta = {
   id: 'air-hockey',
   name: 'Air hockey',
-  tagline: 'Drag your mallet and knock the puck in. Keep it for 7 seconds and you lose it.',
+  tagline: 'Drag your mallet and knock the puck into their goal.',
   width: W,
   height: H,
   drag: { left: RAIL + MALLET_R, right: REACH_X, top: RAIL + MALLET_R, bottom: H - RAIL - MALLET_R },

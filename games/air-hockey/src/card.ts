@@ -19,8 +19,8 @@ const mallet = (fill: string) => `
 export const cardArt = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-label="Two players across an air hockey table">
 <rect width="480" height="360" fill="${YELLOW}"/>
 <path d="M-10 60L490 24V52L-10 92Z" fill="${RED}"/>
-${put(120, 128, 2.7, -6, near.head('yell'))}
-${put(364, 132, 2.7, 6, far.head('yell'), -1)}
+${put(120, 138, 2.55, -6, near.head('yell'))}
+${put(364, 138, 2.55, 6, far.head('yell'), -1)}
 <path d="M-20 214L500 206V380H-20Z" fill="${BLUE}" stroke="${INK}" stroke-width="7"/>
 <path d="M-20 238L500 230V340L-20 346Z" fill="#e6e3d8" stroke="${INK}" stroke-width="6"/>
 <path d="M232 234L250 343" stroke="${RED}" stroke-width="13"/>
