@@ -6,6 +6,8 @@ import { useMedia } from './useMedia.ts'
 interface Props {
   state: FlowState
   touch: boolean
+  /** The table stands on its end on a phone, so there is one short line for this. */
+  narrow: boolean
   onKeys: () => void
   dispatch: Dispatch<FlowEvent>
   onAdult: (adult: boolean) => void
@@ -15,8 +17,9 @@ interface Props {
  * What is happening online, and what the player can do about it. A line under the pitch, or on a
  * phone held sideways a few words in the corner.
  */
-export function Status({ state, touch, onKeys, dispatch, onAdult }: Props) {
-  const brief = useMedia('(orientation: landscape) and (max-height: 500px)') && touch
+export function Status({ state, touch, narrow, onKeys, dispatch, onAdult }: Props) {
+  const low = useMedia('(orientation: landscape) and (max-height: 500px)')
+  const brief = narrow || (low && touch)
   const keys = !touch && (
     <Button look="text" className="status-keys" onClick={onKeys}>
       Keys <kbd aria-hidden="true">?</kbd>

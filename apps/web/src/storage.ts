@@ -36,19 +36,22 @@ export function saveAdult(adult: boolean) {
 }
 
 /** For browsers that remember nothing, so the character still stays the same until the page closes. */
-const picked = new Map<string, number>()
+let picked: number | null = null
+
+/** One choice for every game, since they share a cast. Named after the first game, where players already have one. */
+const CHARACTER = '2p.character.slapball'
 
 /** Position in the game's character list. Stored by id, so the list can grow. A new player gets a random one. */
 export function loadCharacter(meta: GameMeta): number {
   const cast = meta.characters ?? []
-  const id = read(local, `2p.character.${meta.id}`)
+  const id = read(local, CHARACTER)
   const saved = cast.findIndex((c) => c.id === id)
   if (saved >= 0) return saved
-  if (!picked.has(meta.id)) saveCharacter(meta, Math.floor(Math.random() * cast.length))
-  return picked.get(meta.id)!
+  if (picked === null) saveCharacter(meta, Math.floor(Math.random() * cast.length))
+  return picked!
 }
 export function saveCharacter(meta: GameMeta, index: number) {
-  picked.set(meta.id, index)
+  picked = index
   const id = meta.characters?.[index]?.id
-  if (id) write(local, `2p.character.${meta.id}`, id)
+  if (id) write(local, CHARACTER, id)
 }

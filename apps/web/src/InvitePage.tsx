@@ -2,28 +2,28 @@ import { useState, type FormEvent } from 'react'
 import { LIMITS } from '@2p/protocol'
 import { Button, buttonClass, TextField } from '@2p/ui'
 import { CharacterPicker, svgUrl, usePortraits } from './CharacterPicker.tsx'
-import { games } from './games.ts'
+import type { GameEntry } from './games.ts'
 import { Page, Panel } from './Page.tsx'
 import { fillScreen } from './phone.ts'
 import { Link } from './router.tsx'
 import { loadAdult, loadCharacter, saveAdult } from './storage.ts'
 
 interface Props {
+  game: GameEntry
   nickname: string
   onNickname: (name: string) => void
   onJoin: () => void
 }
 
-export function InvitePage({ nickname, onNickname, onJoin }: Props) {
+export function InvitePage({ game, nickname, onNickname, onJoin }: Props) {
   const adult = loadAdult() === true
-  const game = games[0]!
   const [character, setCharacter] = useState(() => loadCharacter(game.meta))
   const portrait = usePortraits(game)[character]
 
   function join(e: FormEvent) {
     e.preventDefault()
     saveAdult(true)
-    void fillScreen()
+    void fillScreen(game.meta)
     onJoin()
   }
 
@@ -36,7 +36,7 @@ export function InvitePage({ nickname, onNickname, onJoin }: Props) {
         </>
       }
     >
-      <Panel title="A friend wants to play you" picture={portrait && svgUrl(portrait)} className="invite">
+      <Panel title={`A friend wants to play you at ${game.meta.name}`} picture={portrait && svgUrl(portrait)} className="invite">
         <form onSubmit={join}>
           <TextField
             label="Your name"

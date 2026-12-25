@@ -7,7 +7,8 @@ test('routes', () => {
   expect(matchRoute('/terms')).toEqual({ page: 'terms' })
   expect(matchRoute('/play/slapball')).toEqual({ page: 'play', game: 'slapball', friend: false })
   expect(matchRoute('/play/slapball?friend')).toEqual({ page: 'play', game: 'slapball', friend: true })
-  expect(matchRoute('/i/Ab-_9')).toEqual({ page: 'invite', code: 'Ab-_9' })
+  expect(matchRoute('/i/Ab-_9')).toEqual({ page: 'invite', code: 'Ab-_9', game: null })
+  expect(matchRoute('/i/Ab-_9?game=air-hockey')).toEqual({ page: 'invite', code: 'Ab-_9', game: 'air-hockey' })
 })
 
 test('anything else is not found', () => {

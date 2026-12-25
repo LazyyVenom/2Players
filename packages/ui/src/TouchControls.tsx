@@ -128,7 +128,7 @@ function Zone({ name, disabled, buttons, mask, onHold }: ZoneProps) {
       if (active.delete(e.pointerId)) latest.current.onHold(e.pointerId, 0)
     }
     // iOS Safari still selects text and zooms on a double tap unless the touch itself is cancelled.
-    const block = (e: Event) => e.preventDefault()
+    const block = (e: Event) => { if (e.cancelable) e.preventDefault() }
 
     el.addEventListener('pointerdown', down)
     el.addEventListener('pointermove', move)

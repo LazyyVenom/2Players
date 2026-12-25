@@ -1,4 +1,4 @@
-import type { GameModule } from './types.ts'
+import type { GameModule, Point, Side, Turn } from './types.ts'
 
 const MAX_DPR = 2
 
@@ -20,13 +20,19 @@ export class Stage<S, A> {
   private loading = false
   private destroyed = false
   private box = { width: 1, height: 1, scale: 1, x: 0, y: 0 }
+  /** How the drawing is turned on this screen. */
+  turn: Turn = 0
+  /** CSS pixels per logical unit. */
+  cssScale = 1
+  private side: Side
   private ctx: CanvasRenderingContext2D
   private observer: ResizeObserver
   private game: GameModule<S, A>
   private canvas: HTMLCanvasElement
 
-  constructor(game: GameModule<S, A>, canvas: HTMLCanvasElement) {
+  constructor(game: GameModule<S, A>, canvas: HTMLCanvasElement, side: Side) {
     this.game = game
+    this.side = side
     this.canvas = canvas
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('2D canvas is not available')
@@ -47,12 +53,34 @@ export class Stage<S, A> {
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, box.width, box.height)
     ctx.save()
-    ctx.setTransform(box.scale, 0, 0, box.scale, box.x, box.y)
+    const { scale: k, x, y } = box
+    if (this.turn === 0) ctx.setTransform(k, 0, 0, k, x, y)
+    else if (this.turn < 0) ctx.setTransform(0, -k, k, 0, x, y + width * k)
+    else ctx.setTransform(0, k, -k, 0, x + height * k, y)
     ctx.beginPath()
     ctx.rect(0, 0, width, height)
     ctx.clip()
-    this.game.draw(ctx, state, this.art.value)
+    this.game.draw(ctx, state, this.art.value, this.turn)
     ctx.restore()
+  }
+
+  /** A direction on the screen, as a direction on the drawing. */
+  unturn(x: number, y: number): Point {
+    return this.turn === 0 ? { x, y } : this.turn < 0 ? { x: -y, y: x } : { x: y, y: -x }
+  }
+
+  /** A place on the page, in logical units. */
+  locate(clientX: number, clientY: number): Point {
+    const { width, height } = this.game.meta
+    const box = this.canvas.getBoundingClientRect()
+    const from = this.unturn((clientX - box.left - box.width / 2) / this.cssScale, (clientY - box.top - box.height / 2) / this.cssScale)
+    return { x: width / 2 + from.x, y: height / 2 + from.y }
+  }
+
+  /** A place on the drawing, as shares of the picture's width and height on screen. */
+  share({ x, y }: Point): Point {
+    const across = x / this.game.meta.width, down = y / this.game.meta.height
+    return this.turn === 0 ? { x: across, y: down } : this.turn < 0 ? { x: down, y: 1 - across } : { x: 1 - down, y: across }
   }
 
   destroy() {
@@ -64,7 +92,12 @@ export class Stage<S, A> {
   private measure() {
     const { clientWidth, clientHeight } = this.canvas
     if (!clientWidth || !clientHeight) return
-    this.box = fit(clientWidth, clientHeight, window.devicePixelRatio, this.game.meta.width, this.game.meta.height)
+    const { width, height, drag } = this.game.meta
+    this.turn = drag && clientHeight > clientWidth ? (this.side === 0 ? -1 : 1) : 0
+    this.box = this.turn === 0
+      ? fit(clientWidth, clientHeight, window.devicePixelRatio, width, height)
+      : fit(clientWidth, clientHeight, window.devicePixelRatio, height, width)
+    this.cssScale = this.box.scale * clientWidth / this.box.width
   }
 
   private resize = () => {

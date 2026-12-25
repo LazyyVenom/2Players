@@ -3,7 +3,7 @@ import { useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from
 export type Route =
   | { page: 'home' }
   | { page: 'play'; game: string; friend: boolean }
-  | { page: 'invite'; code: string }
+  | { page: 'invite'; code: string; game: string | null }
   | { page: 'terms' }
   | { page: 'missing' }
 
@@ -14,7 +14,7 @@ export function matchRoute(url: string): Route {
   if (!first) return { page: 'home' }
   if (first === 'terms' && !second) return { page: 'terms' }
   if (first === 'play' && second) return { page: 'play', game: second, friend: searchParams.has('friend') }
-  if (first === 'i' && second && /^[\w-]{1,64}$/.test(second)) return { page: 'invite', code: second }
+  if (first === 'i' && second && /^[\w-]{1,64}$/.test(second)) return { page: 'invite', code: second, game: searchParams.get('game') }
   return { page: 'missing' }
 }
 

@@ -13,7 +13,7 @@ import {
 import { LIMITS } from '@2p/protocol'
 import { Button, ChatPanel, Scoreboard, TouchControls, type TouchButton } from '@2p/ui'
 import { svgUrl, usePortraits } from '../CharacterPicker.tsx'
-import { findGame } from '../games.ts'
+import { findGame, type GameEntry } from '../games.ts'
 import { buzz } from '../phone.ts'
 import { Link, navigate } from '../router.tsx'
 import { loadCharacter, loadMuted, saveMuted } from '../storage.ts'
@@ -21,7 +21,7 @@ import { Board } from './Board.tsx'
 import { InviteDialog, ProblemDialog } from './dialogs.tsx'
 import type { Intent } from './flow.ts'
 import { HeadBubbles } from './HeadBubbles.tsx'
-import { KeysDialog } from './KeysDialog.tsx'
+import { KeysDialog, keyName } from './KeysDialog.tsx'
 import { Pitch } from './Pitch.tsx'
 import { Results } from './Results.tsx'
 import { Status } from './Status.tsx'
@@ -37,6 +37,22 @@ const ICONS: Record<number, TouchButton['icon']> = { [Bit.Left]: 'left', [Bit.Ri
 const touchButtons = (meta: GameMeta): TouchButton[] =>
   meta.controls.map((c) => ({ value: c.button, label: c.label, zone: c.zone, icon: ICONS[c.button] }))
 
+/** How to play, during the first countdown. Phones show it on the buttons, where a game has them. */
+function Hint({ meta, touch }: { meta: GameMeta; touch: boolean }) {
+  if (meta.drag) {
+    return <p className="pitch-note pitch-keys">{touch ? 'Drag anywhere to move' : 'Move with the mouse or the arrow keys'}</p>
+  }
+  return (
+    <p className="pitch-note pitch-keys">
+      {meta.controls.map((c) => (
+        <span key={c.button}>
+          <kbd>{keyName(c.keys[0]!)}</kbd> {c.label.toLowerCase()}
+        </span>
+      ))}
+    </p>
+  )
+}
+
 export default function MatchScreen(props: { gameId: string; start: Intent; nickname: string }) {
   const { state, dispatch, chat, setAdult, askRematch } = useMatch(props)
   const entry = findGame(state.gameId)!
@@ -46,13 +62,14 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
   const [character] = useState(() => loadCharacter(meta))
   const portraits = usePortraits(entry)
 
-  const [game, setGame] = useState<GameModule<any, any> | null>(null)
+  const [loaded, setLoaded] = useState<{ entry: GameEntry; game: GameModule<any, any> } | null>(null)
+  // Joining a friend can change the game, and a match must never start with the one before.
+  const game = loaded?.entry === entry ? loaded.game : null
   const [loadFailed, setLoadFailed] = useState(false)
   useEffect(() => {
     let current = true
-    setGame(null)
     entry.load().then(
-      (g) => current && setGame(g),
+      (game) => current && setLoaded({ entry, game }),
       () => current && setLoadFailed(true),
     )
     return () => {
@@ -63,6 +80,7 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
 
   const session = useRef<MatchSession | null>(null)
   const touchMask = useRef(0)
+  const screen = useRef<HTMLElement>(null)
   const [view, setView] = useState<MatchView | null>(null)
   const { matchNo } = state
   const matchSeed = useMemo(() => match?.seed ?? crypto.getRandomValues(new Uint32Array(1))[0]!, [matchNo])
@@ -79,6 +97,9 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
     }
   }
 
+  const { drag } = meta
+  /** On an upright screen a game played by dragging stands on its end, with your side at the bottom. */
+  const tall = useMedia('(orientation: portrait)') && drag !== undefined
   const portraitPhone = useMedia('(orientation: portrait) and (max-width: 600px) and (pointer: coarse)')
 
   // The first AI match waits for the invite dialog, since the player opened that and not the match.
@@ -182,11 +203,14 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
 
   return (
     <main
+      ref={screen}
       className="match"
+      data-drag={drag ? true : undefined}
+      data-tall={tall || undefined}
       data-online={online || undefined}
       data-touch={touch || undefined}
       data-over={over || undefined}
-      style={{ '--ratio': meta.width / meta.height } as CSSProperties}
+      style={{ '--ratio': tall ? meta.height / meta.width : meta.width / meta.height } as CSSProperties}
     >
       <h1 className="ui-sr">
         {meta.name}, you against {online ? themName : 'the AI'}
@@ -236,8 +260,8 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
                 running={running}
                 create={(canvas) =>
                   match
-                    ? createOnlineSession({ game, canvas, peer: match.peer, side: match.side, seed: matchSeed, character })
-                    : createAiSession({ game, canvas, seed: matchSeed, character })
+                    ? createOnlineSession({ game, canvas, surface: screen.current!, peer: match.peer, side: match.side, seed: matchSeed, character })
+                    : createAiSession({ game, canvas, surface: screen.current!, seed: matchSeed, character })
                 }
                 onSession={(s) => {
                   session.current = s
@@ -253,17 +277,13 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
                 Skip <kbd aria-hidden="true">Enter</kbd>
               </Button>
             )}
-            {banner && !paused && !online && !touch && matchNo === 1 && score[0] + score[1] === 0 && (
-              <p className="pitch-note pitch-keys">
-                <span><kbd>←</kbd> <kbd>→</kbd> move</span>
-                <span><kbd>↑</kbd> jump</span>
-                <span><kbd>Space</kbd> hit</span>
-              </p>
+            {banner && !paused && !online && (drag || !touch) && matchNo === 1 && score[0] + score[1] === 0 && (
+              <Hint meta={meta} touch={touch} />
             )}
             {phase === 'countdown' && (
               <div className="versus">
                 {cast.map((c, i) => (
-                  <div key={i}>
+                  <div key={i} data-me={i === mySide || undefined}>
                     {picture(c) && <img src={picture(c)} alt="" />}
                     <b>{names[i]}</b>
                   </div>
@@ -324,13 +344,13 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
             )}
           </div>
           {!online && (
-            <Status state={state} touch={touch} onKeys={() => setKeysOpen(true)} dispatch={dispatch} onAdult={setAdult} />
+            <Status state={state} touch={touch} narrow={tall && portraitPhone} onKeys={() => setKeysOpen(true)} dispatch={dispatch} onAdult={setAdult} />
           )}
-          {portraitPhone && !over && <p className="turn">Turn your phone for a bigger pitch</p>}
+          {portraitPhone && !drag && !over && <p className="turn">Turn your phone for a bigger pitch</p>}
         </div>
       </div>
 
-      {touch && !over && !paused && (
+      {touch && !drag && !over && !paused && (
         <TouchControls
           buttons={touchButtons(meta)}
           onChange={(mask) => {

@@ -2,7 +2,7 @@ import type { GameMeta } from '@2p/engine'
 import { Dialog } from '@2p/ui'
 
 const KEY_NAMES: Record<string, string> = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' }
-const keyName = (code: string) => KEY_NAMES[code] ?? code.replace(/^Key/, '')
+export const keyName = (code: string) => KEY_NAMES[code] ?? code.replace(/^Key/, '')
 
 export function KeysDialog({ meta, online, quick, onClose }: {
   meta: GameMeta
@@ -11,6 +11,7 @@ export function KeysDialog({ meta, online, quick, onClose }: {
   onClose: () => void
 }) {
   const rows: [string[], string][] = [
+    ...(meta.drag ? [[['Mouse'], 'Move'] as [string[], string]] : []),
     ...meta.controls.map((c): [string[], string] => [c.keys.map(keyName), c.label]),
     ...(online
       ? ([

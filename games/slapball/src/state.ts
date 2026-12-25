@@ -1,3 +1,5 @@
+import { floatsOf, readFields, settle, sizeOf, writeFields } from '../../../packages/engine/src/fields.ts'
+import type { Field } from '../../../packages/engine/src/fields.ts'
 import type { Side } from '../../../packages/engine/src/types.ts'
 import { slapballMeta } from './meta.ts'
 
@@ -100,9 +102,6 @@ export interface State {
   players: [Player, Player]
 }
 
-type Kind = 'f32' | 'u8' | 'u16' | 'u32'
-type Field<T> = readonly [key: keyof T & string, kind: Kind, min: number, max: number]
-
 const PLAYER_FIELDS: readonly Field<Player>[] = [
   ['x', 'f32', -PLAYER_MAX_X, PLAYER_MAX_X], ['y', 'f32', 0, FLOOR],
   ['vx', 'f32', -400, 400], ['vy', 'f32', -1000, 1000],
@@ -134,44 +133,14 @@ const MATCH_FIELDS: readonly Field<Omit<State, 'ball' | 'players'>>[] = [
   ['score0', 'u8', 0, 99], ['score1', 'u8', 0, 99], ['scorer', 'u8', 0, 1],
 ]
 
-const BYTES: Record<Kind, number> = { f32: 4, u8: 1, u16: 2, u32: 4 }
-const sizeOf = (fields: readonly Field<never>[] | readonly (readonly [string, Kind, number, number])[]) =>
-  fields.reduce((n, f) => n + BYTES[f[1]], 0)
-
 export const ENCODED_SIZE = sizeOf(MATCH_FIELDS) + sizeOf(BALL_FIELDS) + 2 * sizeOf(PLAYER_FIELDS)
-
-function write<T>(view: DataView, at: number, obj: T, fields: readonly Field<T>[]): number {
-  for (const [key, kind] of fields) {
-    const v = obj[key] as number
-    if (kind === 'f32') view.setFloat32(at, v)
-    else if (kind === 'u8') view.setUint8(at, v)
-    else if (kind === 'u16') view.setUint16(at, v)
-    else view.setUint32(at, v)
-    at += BYTES[kind]
-  }
-  return at
-}
-
-function read<T>(view: DataView, at: number, obj: T, fields: readonly Field<T>[]): number {
-  for (const [key, kind, min, max] of fields) {
-    const v = kind === 'f32' ? view.getFloat32(at)
-      : kind === 'u8' ? view.getUint8(at)
-      : kind === 'u16' ? view.getUint16(at)
-      : view.getUint32(at)
-    // Written so that NaN fails too.
-    if (!(v >= min && v <= max)) throw new Error(`slapball: bad ${key}`)
-    obj[key] = v as T[keyof T & string]
-    at += BYTES[kind]
-  }
-  return at
-}
 
 export function encode(s: State): ArrayBuffer {
   const view = new DataView(new ArrayBuffer(ENCODED_SIZE))
-  let at = write(view, 0, s, MATCH_FIELDS)
-  at = write(view, at, s.ball, BALL_FIELDS)
-  at = write(view, at, s.players[0], PLAYER_FIELDS)
-  write(view, at, s.players[1], PLAYER_FIELDS)
+  let at = writeFields(view, 0, s, MATCH_FIELDS)
+  at = writeFields(view, at, s.ball, BALL_FIELDS)
+  at = writeFields(view, at, s.players[0], PLAYER_FIELDS)
+  writeFields(view, at, s.players[1], PLAYER_FIELDS)
   return view.buffer as ArrayBuffer
 }
 
@@ -179,26 +148,16 @@ export function decode(data: ArrayBuffer): State {
   if (data.byteLength !== ENCODED_SIZE) throw new Error('slapball: bad size')
   const view = new DataView(data)
   const s = blankState()
-  let at = read(view, 0, s, MATCH_FIELDS)
-  at = read(view, at, s.ball, BALL_FIELDS)
-  at = read(view, at, s.players[0], PLAYER_FIELDS)
-  read(view, at, s.players[1], PLAYER_FIELDS)
+  let at = readFields(view, 0, s, MATCH_FIELDS)
+  at = readFields(view, at, s.ball, BALL_FIELDS)
+  at = readFields(view, at, s.players[0], PLAYER_FIELDS)
+  readFields(view, at, s.players[1], PLAYER_FIELDS)
   return s
 }
 
-const PLAYER_FLOATS = PLAYER_FIELDS.filter((f) => f[1] === 'f32')
-const BALL_FLOATS = BALL_FIELDS.filter((f) => f[1] === 'f32')
+const PLAYER_FLOATS = floatsOf(PLAYER_FIELDS)
+const BALL_FLOATS = floatsOf(BALL_FIELDS)
 
-function settle<T>(obj: T, fields: readonly Field<T>[]): void {
-  for (let i = 0; i < fields.length; i++) {
-    const f = fields[i]!
-    const v = obj[f[0]] as number
-    obj[f[0]] = Math.fround(v < f[2] ? f[2] : v > f[3] ? f[3] : v) as T[keyof T & string]
-  }
-}
-
-/** Clamps and rounds to Float32 after every step, so a decoded snapshot is bit-identical to
- *  the host's state and replaying from it cannot drift. */
 export function settleState(s: State): void {
   settle(s.ball, BALL_FLOATS)
   settle(s.players[0], PLAYER_FLOATS)

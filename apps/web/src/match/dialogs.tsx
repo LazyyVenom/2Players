@@ -26,7 +26,7 @@ export function InviteDialog({ state, dispatch, onAdult }: Props & { onAdult: (a
       </Dialog>
     )
   }
-  const link = `${location.origin}/i/${state.inviteCode}`
+  const link = `${location.origin}/i/${state.inviteCode}?game=${state.gameId}`
   return (
     <Dialog key="invite" title="Play a friend" onClose={close}>
       <p>Send this link to one friend. Keep this page open: the match starts when they join.</p>

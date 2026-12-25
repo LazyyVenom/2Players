@@ -48,7 +48,7 @@ export function Landing({ nickname, onNickname }: Props) {
                 aria-label={`Play ${meta.name}`}
                 onPointerEnter={() => preload(game)}
                 onFocus={() => preload(game)}
-                onClick={() => void fillScreen()}
+                onClick={() => void fillScreen(meta)}
               >
                 Play
               </Link>

@@ -1,4 +1,5 @@
 import { ButtonState, listenToKeyboard } from './controls.ts'
+import { Drag } from './drag.ts'
 import { PeerLink } from './link.ts'
 import { Listeners } from './listeners.ts'
 import { AiMatch, GuestMatch, HostMatch, type Match } from './match.ts'
@@ -11,19 +12,19 @@ import { CHARACTER_SHIFT, type GameModule, type Side } from './types.ts'
 const CHECK_MS = 250
 
 export function createAiSession(o: {
-  game: GameModule<any, any>; canvas: HTMLCanvasElement; seed: number; character?: number
+  game: GameModule<any, any>; canvas: HTMLCanvasElement; surface?: HTMLElement; seed: number; character?: number
 }): MatchSession {
   const look = (o.character ?? 0) << CHARACTER_SHIFT
-  return run('ai', 0, o.game, o.canvas, new AiMatch(o.game, o.seed, look), look)
+  return run('ai', 0, o, new AiMatch(o.game, o.seed, look), look)
 }
 
 export function createOnlineSession(o: {
-  game: GameModule<any, any>; canvas: HTMLCanvasElement; peer: Peer; side: Side; seed: number; character?: number
+  game: GameModule<any, any>; canvas: HTMLCanvasElement; surface?: HTMLElement; peer: Peer; side: Side; seed: number; character?: number
 }): MatchSession {
   if (!(o.peer instanceof PeerLink)) throw new Error('peer must come from the matchmaker')
   const Role = o.side === 0 ? HostMatch : GuestMatch
   const look = (o.character ?? 0) << CHARACTER_SHIFT
-  return run('online', o.side, o.game, o.canvas, new Role(o.game, o.peer, o.seed, look), look)
+  return run('online', o.side, o, new Role(o.game, o.peer, o.seed, look), look)
 }
 
 export function sameView(a: MatchView, b: MatchView): boolean {
@@ -33,12 +34,15 @@ export function sameView(a: MatchView, b: MatchView): boolean {
 }
 
 function run<S>(
-  kind: MatchSession['kind'], side: Side, game: GameModule<S, any>, canvas: HTMLCanvasElement, match: Match<S>,
-  look: number,
+  kind: MatchSession['kind'], side: Side,
+  { game, canvas, surface = canvas }: { game: GameModule<S, any>; canvas: HTMLCanvasElement; surface?: HTMLElement },
+  match: Match<S>, look: number,
 ): MatchSession {
-  const stage = new Stage(game, canvas)
+  const stage = new Stage(game, canvas, side)
   const buttons = new ButtonState()
-  const stopKeyboard = listenToKeyboard(game.meta.controls, buttons, () => started && !match.result)
+  const playing = () => started && !match.result
+  const stopKeyboard = listenToKeyboard(game.meta.controls, buttons, playing)
+  const drag = game.meta.drag && game.held ? new Drag(game, stage, side, surface, () => game.held!(match.curr, side), playing) : null
   const stepper = new Stepper()
   const hear = game.listen?.(side)
   const views = new Listeners<MatchView>()
@@ -56,7 +60,7 @@ function run<S>(
     views.emit(view)
   }
 
-  const step = () => match.tick(buttons.read() | look)
+  const step = () => match.tick((drag ? drag.read(buttons.read()) : buttons.read()) | look)
   const onFrame = (now: number) => {
     frame = requestAnimationFrame(onFrame) // first, so one bad frame cannot stop the loop
     const t = stepper.advance(now, step)
@@ -84,6 +88,7 @@ function run<S>(
       cancelAnimationFrame(frame)
       clearInterval(timer)
       stopKeyboard()
+      drag?.destroy()
       stage.destroy()
       match.destroy()
       views.clear()
@@ -92,9 +97,8 @@ function run<S>(
     togglePause: () => match.togglePause?.(),
     skip: () => match.skip?.(),
     heads() {
-      const { width, height } = game.meta
-      const at = game.heads?.(match.curr)
-      return at ? [{ x: at[0].x / width, y: at[0].y / height }, { x: at[1].x / width, y: at[1].y / height }] : null
+      const at = game.heads?.(match.curr, stage.turn)
+      return at ? [stage.share(at[0]), stage.share(at[1])] : null
     },
     /** Also reports the current view straight away. */
     subscribe(fn) {

@@ -74,7 +74,8 @@ apps/server       Node.js + ws: queue, invites, connection setup
 packages/protocol message types and validation shared by both
 packages/engine   fixed-step loop, input, canvas/SVG drawing, networking
 packages/ui       reusable React components
-games/slapball    first game (working name)
+games/slapball    first game
+games/air-hockey  second game, played by dragging
 ```
 
 ### Server

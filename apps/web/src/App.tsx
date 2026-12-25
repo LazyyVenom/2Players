@@ -35,13 +35,14 @@ export function App() {
   if (route.page === 'home') return <Landing nickname={nickname} onNickname={changeNickname} />
   if (route.page === 'terms') return <Terms />
   if (route.page === 'invite') {
+    // Only a hint, to show and load the right game. The server says which one it is on connecting.
+    const invited = findGame(route.game ?? '') ?? games[0]!
     if (joined !== route.code) {
-      return <InvitePage nickname={nickname} onNickname={changeNickname} onJoin={() => setJoined(route.code)} />
+      return <InvitePage game={invited} nickname={nickname} onNickname={changeNickname} onJoin={() => setJoined(route.code)} />
     }
-    // Which game it is only becomes known on connecting, so warm up with the first one.
     return (
       <Loading key={url}>
-        <MatchScreen gameId={games[0]!.meta.id} start={{ kind: 'join', code: route.code }} nickname={nickname} />
+        <MatchScreen gameId={invited.meta.id} start={{ kind: 'join', code: route.code }} nickname={nickname} />
       </Loading>
     )
   }

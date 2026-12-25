@@ -1,4 +1,6 @@
 import type { GameMeta, GameModule } from '@2p/engine'
+import { cardArt as airHockeyArt } from '@2p/air-hockey/card'
+import { airHockeyMeta } from '@2p/air-hockey/meta'
 import { cardArt as slapballArt } from '@2p/slapball/card'
 import { slapballMeta } from '@2p/slapball/meta'
 
@@ -11,13 +13,21 @@ export interface GameEntry {
   portraits?: () => Promise<string[]>
 }
 
+const portraits = () => import('@2p/slapball/portraits').then((m) => m.portraits)
+
 /** To add a game, add one entry here. */
 export const games: GameEntry[] = [
   {
     meta: slapballMeta,
     art: slapballArt,
     load: () => import('@2p/slapball').then((m) => m.default),
-    portraits: () => import('@2p/slapball/portraits').then((m) => m.portraits),
+    portraits,
+  },
+  {
+    meta: airHockeyMeta,
+    art: airHockeyArt,
+    load: () => import('@2p/air-hockey').then((m) => m.default),
+    portraits,
   },
 ]
 

@@ -2,12 +2,30 @@
 import type { Speaker } from './speaker.ts'
 export type { Speaker }
 
-/** One byte: pressed buttons in the low four bits, the player's character in the high four. */
+/**
+ * 32 bits: pressed buttons in the low four, the player's character in the next four, and in games
+ * played by dragging, the place to move to: 12 bits across and 12 down.
+ */
 export const Button = { Left: 1, Right: 2, Jump: 4, Action: 8 } as const
 export type Input = number
 export const BUTTON_MASK = 15
 export const CHARACTER_SHIFT = 4
 export const MAX_CHARACTERS = 16
+const DRAG_STEPS = 4094
+
+/** A place on the drawing, as shares of its width and height. */
+export const packDrag = (x: number, y: number): Input =>
+  (((1 + Math.round(x * DRAG_STEPS)) << 8) | ((1 + Math.round(y * DRAG_STEPS)) << 20)) >>> 0
+
+/** null while the player has not moved yet. */
+export function readDrag(input: Input): Point | null {
+  const x = (input >>> 8) & 0xfff, y = (input >>> 20) & 0xfff
+  return x && y ? { x: (x - 1) / DRAG_STEPS, y: (y - 1) / DRAG_STEPS } : null
+}
+
+/** Quarter turns clockwise. On an upright screen a dragging game is turned so everyone plays from the bottom. */
+export type Turn = -1 | 0 | 1
+
 /** 0 is the host and plays on the left; 1 is the guest. */
 export type Side = 0 | 1
 
@@ -34,6 +52,11 @@ export interface GameMeta {
   width: number
   height: number
   controls: { button: number; label: string; keys: string[]; zone: 'left' | 'right' }[]
+  /**
+   * Set for games played by dragging: how far side 0 can go, in logical units. Side 1 gets the mirror image.
+   * The four controls then mean left, right, up and down, and only move that place about.
+   */
+  drag?: { left: number; right: number; top: number; bottom: number }
   /** Position in this list is the number carried in Input. Append only. */
   characters?: Character[]
 }
@@ -62,7 +85,7 @@ export interface GameModule<S = unknown, A = unknown> {
   /** Rasterises the SVG art at the given pixels-per-logical-unit. */
   loadArt(scale: number): Promise<A>
   /** ctx is already scaled to logical units. */
-  draw(ctx: CanvasRenderingContext2D, state: S, art: A): void
+  draw(ctx: CanvasRenderingContext2D, state: S, art: A, turn: Turn): void
   createBot(seed: number): (state: S, side: Side) => Input
   hud(state: S): Hud
   /** null while the match is running. */
@@ -70,7 +93,9 @@ export interface GameModule<S = unknown, A = unknown> {
   /** Cuts a countdown or other pause in play short. Only used against the AI. */
   skip?(state: S): void
   /** Where a speech bubble for each player should point, in logical units. */
-  heads?(state: S): [Point, Point]
+  heads?(state: S, turn: Turn): [Point, Point]
+  /** What the player on `side` drags, in logical units. Needed with meta.drag. */
+  held?(state: S, side: Side): Point
   /**
    * Starts listening to one match for the player on `side`. What it returns is called for every
    * picture and plays whatever just happened. It must not change either state.

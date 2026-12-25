@@ -1,3 +1,5 @@
+import { raster } from '../../../packages/engine/src/raster.ts'
+import type { Sprite } from '../../../packages/engine/src/raster.ts'
 import { INK, PAPER, ball as ballArt, shoe, torso } from './parts.ts'
 import { CAST, MOODS } from './cast.ts'
 import { goalFrame, hall } from './hall.ts'
@@ -6,8 +8,6 @@ import {
 } from './state.ts'
 import { kickFoot } from './sim.ts'
 import type { Ball, Player, State } from './state.ts'
-
-interface Sprite { image: HTMLCanvasElement; x: number; y: number; w: number; h: number }
 
 export interface Art {
   hall: Sprite
@@ -19,20 +19,6 @@ export interface Art {
   torsos: Sprite[][]
   hands: Sprite[]
   shoes: Sprite[]
-}
-
-async function raster(body: string, x: number, y: number, w: number, h: number, scale: number): Promise<Sprite> {
-  const pw = Math.max(1, Math.ceil(w * scale))
-  const ph = Math.max(1, Math.ceil(h * scale))
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${ph}" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="none">${body}</svg>`
-  const img = new Image()
-  img.src = `data:image/svg+xml,${encodeURIComponent(svg)}`
-  await img.decode()
-  const image = document.createElement('canvas')
-  image.width = pw
-  image.height = ph
-  image.getContext('2d')!.drawImage(img, 0, 0, pw, ph)
-  return { image, x, y, w, h }
 }
 
 export async function loadArt(scale: number): Promise<Art> {

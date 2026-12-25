@@ -1361,6 +1361,86 @@ input:focus-visible {
   }
 }
 
+/* Games played by dragging have no buttons, so the pitch gets their room. */
+.match[data-drag] {
+  --thumbs: 0px;
+}
+.match[data-drag]:not([data-over]) .pitch {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.match[data-drag]:not([data-over]) {
+  touch-action: none;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .match[data-drag][data-touch]:not([data-online][data-over]) {
+    --top: 46px;
+  }
+  .match[data-drag][data-touch]:not([data-online][data-over]) :is(.board, .versus) {
+    top: 0;
+  }
+  .match[data-drag][data-touch] .pitch-note {
+    bottom: 7%;
+  }
+}
+.match[data-tall] .match-top {
+  width: max(var(--pitch), min(720px, 100vw - max(24px, 2 * var(--gap))));
+}
+.match[data-tall] .pitch-banner {
+  top: 24%;
+  font-size: clamp(40px, 17cqw, 104px);
+}
+.match[data-tall] .pitch-skip {
+  top: 35.5%;
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.match[data-tall] .pitch-note {
+  bottom: 30%;
+}
+.match[data-tall] .versus {
+  grid-template: 1fr 1fr / 1fr;
+}
+/* Whoever is at the bottom of the table is at the bottom here too. */
+.match[data-tall] .versus > [data-me] {
+  order: 1;
+}
+.match[data-tall] .bubble {
+  max-width: 80%;
+}
+.match[data-tall][data-online][data-over] .stage {
+  width: 100%;
+}
+.match[data-tall]:not([data-online]) .board {
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+.match[data-tall][data-online][data-over] .pitch {
+  --ratio: 2;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .match[data-tall] {
+    --foot: 62px;
+  }
+  .match[data-tall] .stage:has(.board) {
+    width: 100%;
+  }
+  .match[data-tall] .status {
+    justify-content: center;
+    width: 100vw;
+    margin-left: calc((var(--pitch) - 100vw) / 2);
+    padding: 0 12px;
+    flex-wrap: nowrap;
+  }
+  .match[data-tall] .stage:has(.board) .status {
+    margin-left: 0;
+  }
+  .match[data-tall] .pitch-note {
+    font-size: 15px;
+  }
+}
+
 /* Invite: the same panel, with whoever you pick standing in it. */
 .invite {
   grid-template-columns: 1.25fr 1fr;

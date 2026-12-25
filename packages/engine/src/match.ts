@@ -2,7 +2,7 @@
 import { buttonMask } from './controls.ts'
 import type { PeerLink } from './link.ts'
 import type { MatchView } from './session.ts'
-import { BUTTON_MASK, Button, CHARACTER_SHIFT, SNAPSHOT_HZ, STEP_HZ, type GameModule, type Input, type Result } from './types.ts'
+import { BUTTON_MASK, Button, CHARACTER_SHIFT, SNAPSHOT_HZ, STEP_HZ, packDrag, readDrag, type GameModule, type Input, type Point, type Result } from './types.ts'
 import { MAX_COMING, writeFinal, writeInputs, writeSnapshot, type Packet } from './wire.ts'
 
 export interface Match<S> {
@@ -29,6 +29,11 @@ function begin<S>(game: GameModule<S, any>, seed: number, looks: readonly [Input
   if (looks[0] || looks[1]) game.step(state, looks)
   return state
 }
+
+/** Two steps played as one: every press counts, and a drag ends where the later one was going. */
+const merge = (earlier: Input, later: Input): Input => (earlier & 0xff) | later
+
+const LOOK_MASK = ~BUTTON_MASK & 0xff
 
 /** Any character but the player's own. */
 function botLook(count: number, seed: number, mine: Input): Input {
@@ -66,7 +71,7 @@ export class AiMatch<S> implements Match<S> {
     }
     this.prev = this.game.clone(this.curr)
     this.inputs[0] = input
-    this.inputs[1] = (this.bot(this.curr, 1) & BUTTON_MASK) | this.botLook
+    this.inputs[1] = (this.bot(this.curr, 1) & ~LOOK_MASK) | this.botLook
     this.game.step(this.curr, this.inputs)
     this.result = this.game.result(this.curr)
   }
@@ -99,7 +104,7 @@ abstract class OnlineMatch<S> implements Match<S> {
     this.link = link
     this.epoch = link.epoch
     // The game range-checks the character itself.
-    this.mask = buttonMask(game.meta.controls) | (game.meta.characters ? ~BUTTON_MASK & 0xff : 0)
+    this.mask = (game.meta.drag ? ~0xff : buttonMask(game.meta.controls)) | (game.meta.characters ? LOOK_MASK : 0)
     this.prev = this.curr = begin(game, seed, looks)
     this.unsubscribe = link.onPacket((p) => {
       // Only what the other role really sends counts as a sign of life.
@@ -213,7 +218,7 @@ export class HostMatch<S> extends OnlineMatch<S> {
     this.coming.push(input)
     if (this.coming.length <= this.delay) return this.inputs[0]
     let next = this.coming.shift()!
-    while (this.coming.length > this.delay) next |= this.coming.shift()! // a shorter wait must not lose a press
+    while (this.coming.length > this.delay) next = merge(next, this.coming.shift()!) // a shorter wait must not lose a press
     return next
   }
 
@@ -226,11 +231,11 @@ export class HostMatch<S> extends OnlineMatch<S> {
       this.lowestQueue = Infinity
     }
     let merged = 0
-    for (; extra > 0; extra--) merged |= this.queue.shift()!.input
+    for (; extra > 0; extra--) merged = merge(merged, this.queue.shift()!.input)
     const next = this.queue.shift()
     if (!next) return this.inputs[1] // late: assume the guest is still holding the same buttons
     this.ack = next.seq
-    return next.input | merged
+    return merge(merged, next.input)
   }
 }
 
@@ -239,10 +244,16 @@ const MAX_PENDING = 60
 /** With no word from the host for this many steps, take it that they stopped running. */
 const TRUST_STEPS = 4
 const RUNNING = Button.Left | Button.Right
+/** A drag we have no news of carries on, but slows to this share of its speed with each step. */
+const CARRY = 0.85
+/** On screen their drag closes this share of the gap to where we think it is with each step. */
+const GLIDE = 0.2
 /** How much of a correction is still to come after each step. */
 const EASE = 0.88
 /** After this many steps nothing of a correction is left to see. */
 const SETTLE_STEPS = 40
+
+const inside = (share: number) => Math.min(1, Math.max(0, share))
 
 export class GuestMatch<S> extends OnlineMatch<S> {
   protected readonly ownPacket = 'input'
@@ -253,7 +264,11 @@ export class GuestMatch<S> extends OnlineMatch<S> {
   private lastStep = -1
   private hostInput: Input = 0
   /** What the host will do next, as far as we have been told. */
-  private coming: Uint8Array = new Uint8Array()
+  private coming: readonly Input[] = []
+  /** The furthest drag of theirs we know of, the step it is for, and how far it moves each step. */
+  private known: { step: number; at: Point | null; move: Point } = { step: 0, at: null, move: { x: 0, y: 0 } }
+  /** Their drag as it is played on screen: the same place, without the small jumps. */
+  private glide: Point | null = null
   /** Steps guessed since the last snapshot. */
   private ahead = 0
   /** Inputs the host has not confirmed; the last one has sequence number link.inputSeq. */
@@ -278,8 +293,9 @@ export class GuestMatch<S> extends OnlineMatch<S> {
       this.link.inputSeq++
       this.pending.push(input & this.mask)
       try {
-        this.advance(this.predicted, input & this.mask)
-        if (this.shown) this.advance(this.shown, input & this.mask)
+        const theirs = this.guessHost()
+        this.advance(this.predicted, input & this.mask, theirs)
+        if (this.shown) this.advance(this.shown, input & this.mask, this.smooth(theirs))
         this.ahead++
       } catch {
         // The host sent a state the game cannot handle. Wait for a better one.
@@ -323,8 +339,9 @@ export class GuestMatch<S> extends OnlineMatch<S> {
       const next = this.game.clone(state)
       this.hostInput = p.hostInput & this.mask
       this.coming = p.coming
+      this.follow(p.step + p.coming.length)
       this.ahead = 0
-      for (let i = this.pending.length - pendingAfter; i < this.pending.length; i++, this.ahead++) this.advance(next, this.pending[i]!)
+      for (let i = this.pending.length - pendingAfter; i < this.pending.length; i++, this.ahead++) this.advance(next, this.pending[i]!, this.guessHost())
       this.replacePrediction(next)
       this.hudState = state
     } catch { return }
@@ -341,17 +358,46 @@ export class GuestMatch<S> extends OnlineMatch<S> {
     if (!this.synced || a[0] !== b[0] || a[1] !== b[1]) this.shown = null // positions reset after a goal; blending would drag everything across the pitch
   }
 
-  private advance(state: S, input: Input) {
+  private smooth(theirs: Input): Input {
+    const to = readDrag(theirs)
+    if (!to) return theirs
+    const { move } = this.known
+    const from = this.glide ?? to
+    const near = (was: number, by: number, goal: number) => inside(was + by + (goal - was - by) * GLIDE)
+    this.glide = { x: near(from.x, move.x, to.x), y: near(from.y, move.y, to.y) }
+    return (theirs & 0xff) | packDrag(this.glide.x, this.glide.y)
+  }
+
+  private advance(state: S, input: Input, theirs: Input) {
     if (this.game.result(state)) return
-    this.inputs[0] = this.guessHost()
+    this.inputs[0] = theirs
     this.inputs[1] = input
     this.game.step(state, this.inputs)
+  }
+
+  private lastKnown() { return (this.coming.length ? this.coming[this.coming.length - 1]! : this.hostInput) & this.mask }
+
+  private follow(step: number) {
+    const { known } = this
+    const at = this.game.meta.drag ? readDrag(this.lastKnown()) : null
+    const steps = step - known.step
+    if (at && known.at && steps <= 0) return
+    const mean = (was: number, now: number, before: number) => (was + (now - before) / steps) / 2
+    const move = at && known.at
+      ? { x: mean(known.move.x, at.x, known.at.x), y: mean(known.move.y, at.y, known.at.y) }
+      : { x: 0, y: 0 }
+    this.known = { step, at, move }
   }
 
   private guessHost(): Input {
     const { coming, ahead } = this
     if (ahead < coming.length) return coming[ahead]! & this.mask
-    const last = coming.length ? coming[coming.length - 1]! & this.mask : this.hostInput
+    const last = this.lastKnown()
+    const { at, move } = this.known
+    if (at) {
+      const reach = CARRY * (1 - CARRY ** (ahead - coming.length + 1)) / (1 - CARRY)
+      return (last & 0xff) | packDrag(inside(at.x + move.x * reach), inside(at.y + move.y * reach))
+    }
     return ahead - coming.length > TRUST_STEPS ? last & ~RUNNING : last
   }
 

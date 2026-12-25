@@ -11,12 +11,13 @@ export const MAX_INPUTS = 16
 export const MAX_COMING = 4
 
 export type Packet =
-  | { type: 'snapshot'; epoch: number; step: number; ack: number; hostInput: Input; coming: Uint8Array; state: ArrayBuffer }
-  | { type: 'input'; epoch: number; lastSeq: number; inputs: Uint8Array }
+  | { type: 'snapshot'; epoch: number; step: number; ack: number; hostInput: Input; coming: Input[]; state: ArrayBuffer }
+  | { type: 'input'; epoch: number; lastSeq: number; inputs: Input[] }
   | { type: 'final'; epoch: number; step: number; winner: Side | null; state: ArrayBuffer }
 
 const SNAPSHOT = 1, INPUT = 2, FINAL = 3
 const DRAW = 2
+const SNAPSHOT_HEAD = 16
 
 function packet(type: number, small: number, epoch: number, num: number, headSize: number, bodySize: number) {
   const bytes = new Uint8Array(headSize + bodySize)
@@ -33,20 +34,20 @@ export function writeSnapshot(
   epoch: number, step: number, ack: number, hostInput: Input, state: ArrayBuffer, coming: readonly Input[] = [],
 ): ArrayBuffer {
   const count = Math.min(coming.length, MAX_COMING)
-  const { bytes, view } = packet(SNAPSHOT, hostInput, epoch, step, 13 + count, state.byteLength)
+  const { bytes, view } = packet(SNAPSHOT, count, epoch, step, SNAPSHOT_HEAD + count * 4, state.byteLength)
   view.setUint32(8, ack)
-  bytes[12] = count
-  for (let i = 0; i < count; i++) bytes[13 + i] = coming[i]!
-  bytes.set(new Uint8Array(state), 13 + count)
+  view.setUint32(12, hostInput)
+  for (let i = 0; i < count; i++) view.setUint32(SNAPSHOT_HEAD + i * 4, coming[i]!)
+  bytes.set(new Uint8Array(state), SNAPSHOT_HEAD + count * 4)
   return bytes.buffer
 }
 
 /** Sends the newest inputs; `lastSeq` is the sequence number of the last one. */
 export function writeInputs(epoch: number, lastSeq: number, pending: readonly Input[]): ArrayBuffer {
   const count = Math.min(pending.length, MAX_INPUTS)
-  const { bytes } = packet(INPUT, count, epoch, lastSeq, 8, count)
-  for (let i = 0; i < count; i++) bytes[8 + i] = pending[pending.length - count + i]!
-  return bytes.buffer
+  const { view } = packet(INPUT, count, epoch, lastSeq, 8, count * 4)
+  for (let i = 0; i < count; i++) view.setUint32(8 + i * 4, pending[pending.length - count + i]!)
+  return view.buffer as ArrayBuffer
 }
 
 export function writeFinal(epoch: number, step: number, winner: Side | null, state: ArrayBuffer): ArrayBuffer {
@@ -54,6 +55,9 @@ export function writeFinal(epoch: number, step: number, winner: Side | null, sta
   bytes.set(new Uint8Array(state), 8)
   return bytes.buffer
 }
+
+const readInputs = (view: DataView, at: number, count: number): Input[] =>
+  Array.from({ length: count }, (_, i) => view.getUint32(at + i * 4))
 
 export function readPacket(data: unknown): Packet | null {
   if (!(data instanceof ArrayBuffer) || data.byteLength < 8 || data.byteLength > MAX_PACKET) return null
@@ -63,17 +67,16 @@ export function readPacket(data: unknown): Packet | null {
   const num = view.getUint32(4)
   switch (view.getUint8(0)) {
     case SNAPSHOT: {
-      if (data.byteLength < 13) return null
-      const count = view.getUint8(12)
-      if (count > MAX_COMING || data.byteLength < 13 + count) return null
+      const body = SNAPSHOT_HEAD + small * 4
+      if (small > MAX_COMING || data.byteLength < body) return null
       return {
-        type: 'snapshot', epoch, step: num, ack: view.getUint32(8), hostInput: small,
-        coming: new Uint8Array(data, 13, count), state: data.slice(13 + count),
+        type: 'snapshot', epoch, step: num, ack: view.getUint32(8), hostInput: view.getUint32(12),
+        coming: readInputs(view, SNAPSHOT_HEAD, small), state: data.slice(body),
       }
     }
     case INPUT:
-      if (small > MAX_INPUTS || small > num || data.byteLength !== 8 + small) return null
-      return { type: 'input', epoch, lastSeq: num, inputs: new Uint8Array(data, 8) }
+      if (small > MAX_INPUTS || small > num || data.byteLength !== 8 + small * 4) return null
+      return { type: 'input', epoch, lastSeq: num, inputs: readInputs(view, 8, small) }
     case FINAL:
       if (small > DRAW) return null
       return { type: 'final', epoch, step: num, winner: small === DRAW ? null : (small as Side), state: data.slice(8) }
