@@ -389,6 +389,21 @@ input:focus-visible {
   }
 }
 
+/* Three games in a row on a phone. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .more {
+    gap: 12px;
+  }
+  .match .ui-scoreboard-score[data-word] {
+    min-width: 2.5em;
+    font-size: 20px;
+  }
+  .more button {
+    flex: none;
+    width: calc((100vw - 60px) / 3);
+  }
+}
+
 /* Beside the picture a longer name gets smaller letters, so it stays on one line. */
 @media (min-width: 1001px) and (min-height: 501px), (orientation: landscape) and (min-height: 501px) {
   .feature h2[data-long] {
@@ -1453,6 +1468,30 @@ input:focus-visible {
   }
   .match[data-tall] .pitch-note {
     font-size: 15px;
+  }
+}
+
+/* Over a dark picture. */
+.match[data-dark] .pitch-banner {
+  color: var(--tape-white);
+  -webkit-text-stroke: 0.14em var(--ink);
+  paint-order: stroke fill;
+}
+.match[data-dark] .pitch-note.pitch-keys {
+  bottom: 2%;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .match[data-dark][data-touch]:not([data-online][data-over]) .match-top {
+    margin: 0;
+    padding: 0 8px;
+    background: var(--paper);
+  }
+  .match[data-dark] .ui-touch-button:not([data-held]) {
+    border-color: var(--ink);
+    background: rgb(251 244 227 / 0.62);
+  }
+  .match[data-dark][data-touch] .status {
+    background: var(--paper);
   }
 }
 

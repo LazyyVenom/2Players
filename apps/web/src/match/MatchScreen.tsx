@@ -35,7 +35,7 @@ const TWICE_MS = 2000
 const ICONS: Record<number, TouchButton['icon']> = { [Bit.Left]: 'left', [Bit.Right]: 'right', [Bit.Jump]: 'up', [Bit.Action]: 'hand' }
 
 const touchButtons = (meta: GameMeta): TouchButton[] =>
-  meta.controls.map((c) => ({ value: c.button, label: c.label, zone: c.zone, icon: ICONS[c.button] }))
+  meta.controls.map((c) => ({ value: c.button, label: c.label, zone: c.zone, icon: c.icon ?? ICONS[c.button] }))
 
 /** How to play, during the first countdown. Phones show it on the buttons, where a game has them. */
 function Hint({ meta, touch }: { meta: GameMeta; touch: boolean }) {
@@ -93,7 +93,7 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
     if (touch && total > goals.current) buzz(60)
     goals.current = total
     if (next.result) {
-      dispatch({ type: 'finished', matchNo, outcome: { winner: next.result.winner, score: next.hud.score } })
+      dispatch({ type: 'finished', matchNo, outcome: { winner: next.result.winner, score: next.hud.score, summary: next.hud.summary } })
     }
   }
 
@@ -193,6 +193,7 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
   const themName = match?.opponent ?? 'AI'
   const names = mySide === 0 ? ['You', themName] : [themName, 'You']
   const score = view?.hud.score ?? [0, 0]
+  const shown = view?.hud.labels ?? score
   // In play the game knows who is who. Before that only the players themselves do.
   const mine = mySide === 0 ? [character, theirCharacter] : [theirCharacter, character]
   const cast = phase === 'countdown' ? mine : (view?.hud.characters ?? mine)
@@ -207,6 +208,7 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
       className="match"
       data-drag={drag ? true : undefined}
       data-tall={tall || undefined}
+      data-dark={meta.dark}
       data-online={online || undefined}
       data-touch={touch || undefined}
       data-over={over || undefined}
@@ -220,8 +222,8 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
           Leave
         </Link>
         <Scoreboard
-          left={{ name: names[0]!, score: score[0], picture: picture(cast[0]) }}
-          right={{ name: names[1]!, score: score[1], picture: picture(cast[1]) }}
+          left={{ name: names[0]!, score: shown[0]!, picture: picture(cast[0]) }}
+          right={{ name: names[1]!, score: shown[1]!, picture: picture(cast[1]) }}
           secondsLeft={view?.hud.secondsLeft ?? 60}
         />
         <div className="match-tools">
@@ -346,7 +348,7 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
           {!online && (
             <Status state={state} touch={touch} narrow={tall && portraitPhone} onKeys={() => setKeysOpen(true)} dispatch={dispatch} onAdult={setAdult} />
           )}
-          {portraitPhone && !drag && !over && <p className="turn">Turn your phone for a bigger pitch</p>}
+          {portraitPhone && !drag && !over && <p className="turn">Turn your phone for a bigger picture</p>}
         </div>
       </div>
 

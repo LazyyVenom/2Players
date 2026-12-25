@@ -2,9 +2,16 @@
 export interface Speaker {
   /** A note sliding from one pitch to another, in hertz. */
   tone(o: { from: number; to?: number; ms: number; gain: number; wave?: OscillatorType; pan?: number; at?: number }): void
+  /**
+   * A sound that goes on, such as an engine. Call it for every picture with the same key; it fades
+   * out by itself soon after the last call. A pitch above the cut comes out duller.
+   */
+  drone(key: string, o: { wave: OscillatorType | 'noise'; pitch: number; cut: number; gain: number; pan?: number }): void
   /** A burst of noise around one pitch. A longer rise makes it swell instead of snap. */
   noise(o: { pitch: number; to?: number; q?: number; ms: number; gain: number; rise?: number; pan?: number; at?: number }): void
 }
+
+interface Drone { pitch: AudioParam | null; cut: AudioParam; gain: AudioParam; pan?: AudioParam }
 
 const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const
 
@@ -13,6 +20,7 @@ class WebSpeaker implements Speaker {
   private out: AudioNode | null = null
   private hiss: AudioBuffer | null = null
   private quiet = false
+  private drones = new Map<string, Drone>()
 
   /** Browsers allow sound only after a tap or a key, and phones silence it again after a call. */
   attach(): () => void {
@@ -32,6 +40,8 @@ class WebSpeaker implements Speaker {
   set muted(muted: boolean) {
     this.quiet = muted
     if (muted) this.ctx?.suspend().catch(() => {})
+    // The tap that turned the sound on is itself enough to start it.
+    else if (!this.ctx && navigator.userActivation?.isActive) this.open()
     else this.ctx?.resume().catch(() => {})
   }
 
@@ -62,6 +72,39 @@ class WebSpeaker implements Speaker {
     band.frequency.exponentialRampToValueAtTime(to, end)
     source.connect(band)
     this.play(ctx, source, band, start, end, gain, rise / 1000, pan)
+  }
+
+  drone(key: string, { wave, pitch, cut, gain, pan = 0 }: Parameters<Speaker['drone']>[1]) {
+    const ctx = this.ready()
+    if (!ctx) return
+    const d = this.drones.get(key) ?? this.startDrone(ctx, key, wave)
+    const now = ctx.currentTime
+    if (d.pitch) d.pitch.setTargetAtTime(pitch, now, 0.03)
+    d.cut.setTargetAtTime(cut, now, 0.04)
+    d.pan?.setTargetAtTime(Math.max(-1, Math.min(1, pan)), now, 0.05)
+    d.gain.cancelScheduledValues(now)
+    d.gain.setTargetAtTime(gain, now, 0.04)
+    d.gain.setTargetAtTime(0, now + 0.15, 0.05)
+  }
+
+  private startDrone(ctx: AudioContext, key: string, wave: OscillatorType | 'noise'): Drone {
+    const source = wave === 'noise' ? ctx.createBufferSource() : ctx.createOscillator()
+    if ('buffer' in source) {
+      source.buffer = this.hiss
+      source.loop = true
+    } else source.type = wave as OscillatorType
+    const low = ctx.createBiquadFilter()
+    low.type = wave === 'noise' ? 'bandpass' : 'lowpass'
+    const volume = ctx.createGain()
+    volume.gain.value = 0
+    const side = ctx.createStereoPanner?.()
+    source.connect(low).connect(volume)
+    if (side) volume.connect(side).connect(this.out!)
+    else volume.connect(this.out!)
+    source.start()
+    const drone: Drone = { pitch: 'frequency' in source ? source.frequency : null, cut: low.frequency, gain: volume.gain, pan: side?.pan }
+    this.drones.set(key, drone)
+    return drone
   }
 
   /** Nothing is queued while sound is off, or it would all come out at once later. */

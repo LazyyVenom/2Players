@@ -39,5 +39,5 @@ export const LIMITS = {
   connectTimeoutMs: 10_000,
 } as const
 
-export const GAME_IDS = ['slapball', 'air-hockey'] as const
+export const GAME_IDS = ['slapball', 'air-hockey', 'street-race'] as const
 export { parseClientMessage, parseServerMessage, cleanNickname } from './parse.ts'

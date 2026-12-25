@@ -30,6 +30,7 @@ export function createOnlineSession(o: {
 export function sameView(a: MatchView, b: MatchView): boolean {
   return a.hud.score[0] === b.hud.score[0] && a.hud.score[1] === b.hud.score[1] &&
     Math.ceil(a.hud.secondsLeft) === Math.ceil(b.hud.secondsLeft) && a.hud.banner === b.hud.banner &&
+    a.hud.labels?.join() === b.hud.labels?.join() &&
     a.paused === b.paused && a.hud.characters?.join() === b.hud.characters?.join() && a.result?.winner === b.result?.winner
 }
 
@@ -97,7 +98,7 @@ function run<S>(
     togglePause: () => match.togglePause?.(),
     skip: () => match.skip?.(),
     heads() {
-      const at = game.heads?.(match.curr, stage.turn)
+      const at = game.heads?.(match.curr, stage.turn, side)
       return at ? [stage.share(at[0]), stage.share(at[1])] : null
     },
     /** Also reports the current view straight away. */

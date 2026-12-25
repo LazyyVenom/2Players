@@ -16,7 +16,7 @@ interface Props {
 }
 
 export function Results({ state, mySide, themName, picture, dispatch, onRematch }: Props) {
-  const { winner, score } = state.outcome!
+  const { winner, score, summary } = state.outcome!
   const title = winner === null ? 'Draw' : winner === mySide ? 'You won' : `${themName} won`
   const online = state.match !== null
 
@@ -29,7 +29,7 @@ export function Results({ state, mySide, themName, picture, dispatch, onRematch 
   return (
     <Board picture={picture} labelledBy="result" cheer={winner !== null}>
       <h2 id="result" tabIndex={-1} ref={heading}>
-        {title} <span className="board-score">{score.join('-')}</span>
+        {title} <span className="board-score">{summary ?? score.join('-')}</span>
       </h2>
       {online && (
         <p role="status">

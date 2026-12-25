@@ -12,6 +12,7 @@ No account and no download. It works on phones and computers. If nobody is aroun
 
 - **Slapball**: one minute football where you can also use your hands.
 - **Air hockey**: drag your mallet with a thumb or the mouse.
+- **Street race**: a sprint through city traffic, with drifting and nitro.
 
 More are coming, one at a time. Ideas are welcome in the [issues](https://github.com/LazyyVenom/2Players/issues).
 

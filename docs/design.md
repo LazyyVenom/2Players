@@ -76,6 +76,7 @@ packages/engine   fixed-step loop, input, canvas/SVG drawing, networking
 packages/ui       reusable React components
 games/slapball    first game
 games/air-hockey  second game, played by dragging
+games/street-race third game, seen from behind the car
 ```
 
 ### Server

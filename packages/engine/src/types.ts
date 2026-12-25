@@ -43,6 +43,9 @@ export interface Character {
   lore: string
 }
 
+/** Pictures for phone buttons. Without one, each button gets the usual picture for its bit. */
+export type Icon = 'left' | 'right' | 'up' | 'down' | 'hand' | 'bolt'
+
 export interface GameMeta {
   id: string
   name: string
@@ -51,7 +54,9 @@ export interface GameMeta {
   /** Logical drawing size; the engine scales it to the screen. */
   width: number
   height: number
-  controls: { button: number; label: string; keys: string[]; zone: 'left' | 'right' }[]
+  /** The picture is dark, so what lies over it has to be light. */
+  dark?: boolean
+  controls: { button: number; label: string; keys: string[]; zone: 'left' | 'right'; icon?: Icon }[]
   /**
    * Set for games played by dragging: how far side 0 can go, in logical units. Side 1 gets the mirror image.
    * The four controls then mean left, right, up and down, and only move that place about.
@@ -63,6 +68,10 @@ export interface GameMeta {
 
 export interface Hud {
   score: [number, number]
+  /** Shown in place of the score, such as places in a race. */
+  labels?: [string, string]
+  /** Shown in place of the final score. */
+  summary?: string
   secondsLeft: number
   banner: string | null
   /** Which character each side plays, if the game has any. */
@@ -84,8 +93,8 @@ export interface GameModule<S = unknown, A = unknown> {
   interpolate(a: S, b: S, t: number): S
   /** Rasterises the SVG art at the given pixels-per-logical-unit. */
   loadArt(scale: number): Promise<A>
-  /** ctx is already scaled to logical units. */
-  draw(ctx: CanvasRenderingContext2D, state: S, art: A, turn: Turn): void
+  /** ctx is already scaled to logical units. `side` is whose screen this is. */
+  draw(ctx: CanvasRenderingContext2D, state: S, art: A, turn: Turn, side: Side): void
   createBot(seed: number): (state: S, side: Side) => Input
   hud(state: S): Hud
   /** null while the match is running. */
@@ -93,7 +102,7 @@ export interface GameModule<S = unknown, A = unknown> {
   /** Cuts a countdown or other pause in play short. Only used against the AI. */
   skip?(state: S): void
   /** Where a speech bubble for each player should point, in logical units. */
-  heads?(state: S, turn: Turn): [Point, Point]
+  heads?(state: S, turn: Turn, side: Side): [Point, Point]
   /** What the player on `side` drags, in logical units. Needed with meta.drag. */
   held?(state: S, side: Side): Point
   /**

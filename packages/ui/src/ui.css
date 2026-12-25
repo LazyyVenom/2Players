@@ -245,6 +245,10 @@ kbd {
   min-width: 1.35em;
   font-size: calc(var(--size) * 0.92);
 }
+.ui-scoreboard-score[data-word] {
+  min-width: 2.9em;
+  font-size: calc(var(--size) * 0.56);
+}
 .ui-scoreboard-clock {
   min-width: 3.4em;
   padding: 0.38em 0;

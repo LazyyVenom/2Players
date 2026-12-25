@@ -7,6 +7,8 @@ export type Intent = { kind: 'public' } | { kind: 'create' } | { kind: 'join'; c
 export interface Outcome {
   winner: Side | null
   score: [number, number]
+  /** Shown in place of the score. */
+  summary?: string
 }
 
 export interface FlowState {

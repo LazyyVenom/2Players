@@ -1,6 +1,6 @@
 # 2Players
 
-Two people play quick games in the browser and chat while they play. While nobody is available, they play an AI. Live at https://2players.totest.fyi. The games are Slapball and Air hockey.
+Two people play quick games in the browser and chat while they play. While nobody is available, they play an AI. Live at https://2players.totest.fyi. The games are Slapball, Air hockey and Street race.
 
 Read `docs/design.md` for the reasoning behind the design.
 
@@ -13,8 +13,9 @@ Read `docs/design.md` for the reasoning behind the design.
 | `packages/engine` | Game loop, input, WebRTC, prediction, chat, rematch. Knows nothing about any one game |
 | `packages/protocol` | Messages between browser and server, and their validation |
 | `packages/ui` | Reusable React components with no app or game knowledge |
-| `games/slapball` | Football with hands: rules, bot, SVG art, and the characters both games use |
+| `games/slapball` | Football with hands: rules, bot, SVG art, and the characters every game uses |
 | `games/air-hockey` | Air hockey, played by dragging: rules, bot, SVG art |
+| `games/street-race` | Racing seen from behind each player's own car: rules, traffic, bot, drawing |
 | `prototypes` | Games being tried out. Never part of the site. Run one with `npx vite prototypes/<name>` |
 
 ## Commands
@@ -58,7 +59,7 @@ When two networks block a direct connection, the match goes through a relay (cot
 
 ## Adding a game
 
-The live site has Slapball and Air hockey. Others are added one at a time, each finished and tested before it is listed.
+The live site has Slapball, Air hockey and Street race. Others are added one at a time, each finished and tested before it is listed.
 
 1. Create `games/<name>` exporting a `GameModule` (see `packages/engine/src/types.ts`).
 2. Add one entry to `apps/web/src/games.ts`.
@@ -66,15 +67,17 @@ The live site has Slapball and Air hockey. Others are added one at a time, each 
 
 A game with buttons keeps the bottom quarter of the drawing free of action, since phone buttons sit there.
 
+A game without points gives `labels` (such as places) and a `summary` in its `hud`. One with a dark picture sets `dark`, so what lies over it stays readable.
+
 A game played by dragging sets `drag` in its meta and has a `held` function. It gets no buttons. The place to move to arrives in `Input` (`readDrag`), and the table is turned on its end on upright screens, with each player at the bottom. A player can send any place at any time, so the game must limit speed and reach itself.
 
 ## Look and copy
 
-The world is an indoor sports hall: flat court blue, coloured tape lines, scoreboard numerals. All art is hand-drawn SVG with ink outlines, and the background stays pale so players and ball stand out. No gradients, glows, drop shadows, emoji, or rows of rounded cards. Copy is short and plain, with no slogans.
+The world is an indoor sports hall: flat court blue, coloured tape lines, scoreboard numerals. All art is hand-drawn SVG with ink outlines, and the background stays pale so players and ball stand out. Street race is the exception: a city at sunset, still in flat colours. No gradients, glows, drop shadows, emoji, or rows of rounded cards. Copy is short and plain, with no slogans.
 
 ## Checking changes
 
-Play it. Open two browsers, one at phone size with touch, and go through an AI match, being paired, scoring, chat, a rematch, and one player leaving. After changing Slapball's physics or bot, run `node games/slapball/dev/stats.ts` for balance and `node games/slapball/dev/shots.ts` to see it drawn. After changing air hockey, run `node games/air-hockey/dev/stats.ts`.
+Play it. Open two browsers, one at phone size with touch, and go through an AI match, being paired, scoring, chat, a rematch, and one player leaving. After changing Slapball's physics or bot, run `node games/slapball/dev/stats.ts` for balance and `node games/slapball/dev/shots.ts` to see it drawn. After changing air hockey, run `node games/air-hockey/dev/stats.ts`, and after changing the race, `node games/street-race/dev/stats.ts`.
 
 ## Deploying
 

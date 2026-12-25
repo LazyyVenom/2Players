@@ -60,7 +60,7 @@ export class Stage<S, A> {
     ctx.beginPath()
     ctx.rect(0, 0, width, height)
     ctx.clip()
-    this.game.draw(ctx, state, this.art.value, this.turn)
+    this.game.draw(ctx, state, this.art.value, this.turn, this.side)
     ctx.restore()
   }
 

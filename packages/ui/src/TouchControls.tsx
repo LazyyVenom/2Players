@@ -6,10 +6,10 @@ export interface TouchButton {
   value: number
   label: string
   zone: 'left' | 'right'
-  icon?: 'left' | 'right' | 'up' | 'hand'
+  icon?: keyof typeof ICONS
 }
 
-const ICONS = { left: 'M15 4 6 12l9 8z', right: 'M9 4l9 8-9 8z', up: 'M4 15l8-9 8 9z', hand: 'M6.6 12h11.6v3.5a5.6 5.6 0 0 1-5.6 5.5h-1.2c-2 0-3.3-.9-4.2-2.6L3.7 14' }
+const ICONS = { left: 'M15 4 6 12l9 8z', right: 'M9 4l9 8-9 8z', up: 'M4 15l8-9 8 9z', down: 'M4 9l8 9 8-9z', bolt: 'M14 2 5 14h6l-1 8 9-12h-6z', hand: 'M6.6 12h11.6v3.5a5.6 5.6 0 0 1-5.6 5.5h-1.2c-2 0-3.3-.9-4.2-2.6L3.7 14' }
 
 /**
  * Two groups of hold-down buttons for thumbs. Each finger is tracked on its own and can slide
