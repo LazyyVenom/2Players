@@ -3,7 +3,7 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { parseArgs } from 'node:util'
-import { parseServerMessage } from '@2p/protocol'
+import { PAGE_VERSION, parseServerMessage } from '@2p/protocol'
 import type { ClientMessage, SignalData } from '@2p/protocol'
 import { WebSocket } from 'ws'
 
@@ -46,7 +46,7 @@ function openClient(port: number): Promise<WebSocket> {
   const search = () => {
     if (!running) return
     searchedAt = performance.now()
-    send({ t: 'search', gameId: 'slapball', nickname: 'Load' })
+    send({ t: 'search', gameId: 'slapball', nickname: 'Load', page: PAGE_VERSION })
   }
   const sendSignals = (matchId: string, type: 'offer' | 'answer') => {
     const signal = (data: SignalData) => send({ t: 'signal', matchId, data })

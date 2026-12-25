@@ -11,6 +11,7 @@ const ERROR_CODES: Record<ServerErrorCode, true> = {
   invite_not_found: true,
   unknown_game: true,
   server_full: true,
+  outdated: true,
 }
 
 function parseObject(raw: string): Fields | null {
@@ -78,9 +79,12 @@ export function parseClientMessage(raw: string): ClientMessage | null {
   if (!m) return null
   switch (m.t) {
     case 'search':
+      return isId(m.gameId) && isRawNickname(m.nickname)
+        ? { t: 'search', gameId: m.gameId, nickname: cleanNickname(m.nickname), ...(Number.isInteger(m.page) && { page: m.page as number }) }
+        : null
     case 'invite:create':
       return isId(m.gameId) && isRawNickname(m.nickname)
-        ? { t: m.t, gameId: m.gameId, nickname: cleanNickname(m.nickname) }
+        ? { t: 'invite:create', gameId: m.gameId, nickname: cleanNickname(m.nickname) }
         : null
     case 'cancel':
       return { t: 'cancel' }

@@ -10,7 +10,7 @@ export type SignalData =
 export interface Relay { urls: string[]; username: string; credential: string }
 
 export type ClientMessage =
-  | { t: 'search'; gameId: string; nickname: string }
+  | { t: 'search'; gameId: string; nickname: string; page?: number }
   /** Leaves the queue, closes an open invite and clears the failed-pair list. */
   | { t: 'cancel' }
   | { t: 'invite:create'; gameId: string; nickname: string }
@@ -20,7 +20,7 @@ export type ClientMessage =
    *  After a failure the client sends `search` again; the server will not re-pair the same two. */
   | { t: 'connection'; matchId: string; ok: boolean }
 
-export type ServerErrorCode = 'bad_message' | 'rate_limited' | 'invite_not_found' | 'unknown_game' | 'server_full'
+export type ServerErrorCode = 'bad_message' | 'rate_limited' | 'invite_not_found' | 'unknown_game' | 'server_full' | 'outdated'
 
 export type ServerMessage =
   | { t: 'searching'; gameId: string }
@@ -38,6 +38,12 @@ export const LIMITS = {
   serverMessage: 16_384,
   connectTimeoutMs: 10_000,
 } as const
+
+/**
+ * Sent with every search. The server turns away tabs opened before this version, which would go on
+ * being paired with the behaviour of that time. Raise it when such tabs would spoil a match.
+ */
+export const PAGE_VERSION = 1
 
 export const GAME_IDS = ['slapball', 'air-hockey', 'street-race'] as const
 export { parseClientMessage, parseServerMessage, cleanNickname } from './parse.ts'

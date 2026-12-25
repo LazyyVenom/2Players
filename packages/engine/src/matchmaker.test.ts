@@ -1,4 +1,4 @@
-import type { ServerMessage } from '@2p/protocol'
+import { PAGE_VERSION, type ServerMessage } from '@2p/protocol'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMatchmaker, type MatchmakerEvent } from './matchmaker.ts'
 import type { ConnectOptions } from './rtc.ts'
@@ -44,7 +44,7 @@ function setup() {
 
 const matched = (matchId: string, kind: 'public' | 'invite' = 'public', role: 'host' | 'guest' = 'host'): ServerMessage =>
   ({ t: 'matched', matchId, role, kind, gameId: 'slapball', opponent: 'Bo' })
-const search = { t: 'search', gameId: 'slapball', nickname: 'Al' }
+const search = { t: 'search', gameId: 'slapball', nickname: 'Al', page: PAGE_VERSION }
 const candidate = { type: 'candidate', candidate: 'c', sdpMid: '0', sdpMLineIndex: 0 } as const
 
 describe('matchmaker', () => {

@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest'
-import { parseServerMessage } from '@2p/protocol'
+import { PAGE_VERSION, parseServerMessage } from '@2p/protocol'
 import type { ClientMessage, ServerMessage } from '@2p/protocol'
 import { WebSocket } from 'ws'
 import { startServer } from './server.ts'
@@ -36,7 +36,7 @@ async function connect(server: RunningServer, options: { origin?: string; autoPo
     socket,
     closed,
     send: (message: ClientMessage) => socket.send(JSON.stringify(message)),
-    search: () => socket.send(JSON.stringify({ t: 'search', gameId, nickname: 'Asha' })),
+    search: () => socket.send(JSON.stringify({ t: 'search', gameId, nickname: 'Asha', page: PAGE_VERSION })),
     async next(): Promise<ServerMessage> {
       while (!inbox.length) await new Promise<void>((resolve) => (wake = resolve))
       return inbox.shift()!
@@ -76,7 +76,7 @@ it('pairs two sockets, forwards signals between them and ignores outsiders', asy
   outsider.send({ t: 'signal', matchId, data: { type: 'offer', sdp: 'intruder' } })
   outsider.send({ t: 'cancel' })
   // An unknown game gets a reply, which shows the outsider's signal was processed first.
-  outsider.send({ t: 'search', gameId: 'chess', nickname: 'x' })
+  outsider.send({ t: 'search', gameId: 'chess', nickname: 'x', page: PAGE_VERSION })
   expect(await outsider.next()).toEqual({ t: 'error', code: 'unknown_game' })
   const offer = { t: 'signal', matchId, data: { type: 'offer', sdp: 'real' } } as const
   a.send(offer)

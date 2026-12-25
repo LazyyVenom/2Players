@@ -65,6 +65,7 @@ export function Status({ state, touch, narrow, onKeys, dispatch, onAdult }: Prop
 export function describe({ link, notice, intent }: FlowState): string {
   if (link === 'offline') return "Can't reach the server. You can keep playing the AI."
   if (typeof link === 'object') {
+    if (link.refused === 'outdated') return 'There is a new version of the site.'
     return link.refused === 'server_full' || link.refused === 'rate_limited'
       ? 'The server is busy. It will be tried again.'
       : 'Online play is not available right now.'
@@ -78,7 +79,7 @@ export function describe({ link, notice, intent }: FlowState): string {
 
 function describeBriefly({ link, notice, intent }: FlowState): string {
   if (link === 'offline') return 'Offline'
-  if (typeof link === 'object') return 'Server busy'
+  if (typeof link === 'object') return link.refused === 'outdated' ? 'New version' : 'Server busy'
   if (intent.kind === 'create') return 'Waiting'
   if (intent.kind === 'join') return 'Connecting'
   return notice?.kind === 'left' ? 'They left. Searching' : 'Searching'
@@ -97,6 +98,13 @@ function Action({ state, dispatch, brief }: Pick<Props, 'state' | 'dispatch'> & 
           </Button>
         )}
       </>
+    )
+  }
+  if (typeof state.link === 'object' && state.link.refused === 'outdated') {
+    return (
+      <Button look="text" onClick={() => location.reload()}>
+        Reload
+      </Button>
     )
   }
   if (state.intent.kind === 'join' || brief) return null

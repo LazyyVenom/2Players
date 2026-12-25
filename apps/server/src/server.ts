@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import type { IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { LIMITS, parseClientMessage } from '@2p/protocol'
+import { LIMITS, PAGE_VERSION, parseClientMessage } from '@2p/protocol'
 import type { Relay, ServerMessage } from '@2p/protocol'
 import { WebSocket, WebSocketServer } from 'ws'
 import { addressKey } from './address.ts'
@@ -152,7 +152,11 @@ export async function startServer(options: ServerOptions = {}) {
     socket.on('message', (data, isBinary) => {
       if (!allowed()) return
       const message = isBinary ? null : parseClientMessage(data.toString())
-      if (message) matchmaker.handle(client, message)
+      if (message?.t === 'search' && (message.page ?? 0) < PAGE_VERSION) {
+        matchmaker.handle(client, { t: 'cancel' })
+        // The first pages do not know the word, but do stop searching when a game is unknown.
+        send(socket, { t: 'error', code: message.page === undefined ? 'unknown_game' : 'outdated' })
+      } else if (message) matchmaker.handle(client, message)
       else send(socket, { t: 'error', code: 'bad_message' })
     })
   }

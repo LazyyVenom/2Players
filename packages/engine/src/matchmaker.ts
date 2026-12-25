@@ -1,4 +1,4 @@
-import { parseServerMessage, type ClientMessage, type MatchKind, type ServerErrorCode, type ServerMessage } from '@2p/protocol'
+import { PAGE_VERSION, parseServerMessage, type ClientMessage, type MatchKind, type ServerErrorCode, type ServerMessage } from '@2p/protocol'
 import { Listeners } from './listeners.ts'
 import { connect as rtcConnect, type Connect, type ConnectOptions, type Connection } from './rtc.ts'
 import type { Peer } from './session.ts'
@@ -164,7 +164,7 @@ export function createMatchmaker(
   }
 
   return {
-    search: (gameId, nickname) => begin({ t: 'search', gameId, nickname }),
+    search: (gameId, nickname) => begin({ t: 'search', gameId, nickname, page: PAGE_VERSION }),
     createInvite: (gameId, nickname) => begin({ t: 'invite:create', gameId, nickname }),
     joinInvite: (code, nickname) => begin({ t: 'invite:join', code, nickname }),
     cancel: stop,
