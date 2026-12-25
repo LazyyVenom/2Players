@@ -3,6 +3,7 @@ import { Drag } from './drag.ts'
 import { PeerLink } from './link.ts'
 import { Listeners } from './listeners.ts'
 import { AiMatch, GuestMatch, HostMatch, type Match } from './match.ts'
+import { pace } from './pace.ts'
 import type { MatchSession, MatchView, Peer } from './session.ts'
 import { speaker } from './speaker.ts'
 import { Stage } from './stage.ts'
@@ -64,6 +65,7 @@ function run<S>(
   const step = () => match.tick((drag ? drag.read(buttons.read()) : buttons.read()) | look)
   const onFrame = (now: number) => {
     frame = requestAnimationFrame(onFrame) // first, so one bad frame cannot stop the loop
+    if (pace.frame(now)) stage.resize()
     const t = stepper.advance(now, step)
     stage.draw(match.prev === match.curr ? match.curr : game.interpolate(match.prev, match.curr, t))
     hear?.(match.curr, match.hudState, speaker)
@@ -79,6 +81,7 @@ function run<S>(
       stage.ready.then(() => {
         if (destroyed) return
         match.start()
+        pace.restart()
         if (match.result) views.emit(view) // the result came before the start, when nobody could act on it
         timer = setInterval(() => { match.check(); publish() }, CHECK_MS)
         frame = requestAnimationFrame(onFrame)

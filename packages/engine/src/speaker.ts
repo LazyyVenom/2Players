@@ -11,7 +11,7 @@ export interface Speaker {
   noise(o: { pitch: number; to?: number; q?: number; ms: number; gain: number; rise?: number; pan?: number; at?: number }): void
 }
 
-interface Drone { pitch: AudioParam | null; cut: AudioParam; gain: AudioParam; pan?: AudioParam }
+interface Drone { at: number; pitch: AudioParam | null; cut: AudioParam; gain: AudioParam; pan?: AudioParam }
 
 const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const
 
@@ -79,6 +79,8 @@ class WebSpeaker implements Speaker {
     if (!ctx) return
     const d = this.drones.get(key) ?? this.startDrone(ctx, key, wave)
     const now = ctx.currentTime
+    if (now - d.at < 0.03) return // more often than this cannot be heard
+    d.at = now
     if (d.pitch) d.pitch.setTargetAtTime(pitch, now, 0.03)
     d.cut.setTargetAtTime(cut, now, 0.04)
     d.pan?.setTargetAtTime(Math.max(-1, Math.min(1, pan)), now, 0.05)
@@ -102,7 +104,7 @@ class WebSpeaker implements Speaker {
     if (side) volume.connect(side).connect(this.out!)
     else volume.connect(this.out!)
     source.start()
-    const drone: Drone = { pitch: 'frequency' in source ? source.frequency : null, cut: low.frequency, gain: volume.gain, pan: side?.pan }
+    const drone: Drone = { at: -1, pitch: 'frequency' in source ? source.frequency : null, cut: low.frequency, gain: volume.gain, pan: side?.pan }
     this.drones.set(key, drone)
     return drone
   }

@@ -6,6 +6,7 @@ import { INK, PAPER, RED, YELLOW, otherCar, raceCar } from './cars.ts'
 import { streetRaceMeta } from './meta.ts'
 import { FINISH, HALF_ROAD, SLICE, curveAt, heightAt, road } from './road.ts'
 import { fade, sky, thing } from './scene.ts'
+import { fontReady, text } from './text.ts'
 import { METRE } from './sim.ts'
 import { CAR_W, EDGE, NOTE_STEPS, Note, Phase, START_Z, TOP } from './state.ts'
 import type { Car, State } from './state.ts'
@@ -15,6 +16,7 @@ export interface Art { riders: Sprite[] }
 
 export async function loadArt(scale: number): Promise<Art> {
   const rider = (p: string) => raster(p.replace('<svg ', '<svg width="150" height="150" '), 0, 0, 150, 150, scale)
+  await fontReady()
   return { riders: await Promise.all(portraits.map(rider)) }
 }
 
@@ -38,28 +40,16 @@ for (const s of road) turned.push((sum += s.curve * SLICE * 0.000022))
 // Where each slice is on screen, reused for every picture.
 const X = new Float64Array(SEE + 1), Y = new Float64Array(SEE + 1), K = new Float64Array(SEE + 1), CLIP = new Float64Array(SEE + 1)
 
-function band(g: Ctx, colour: string, n: number, off: number, wide: number): void {
-  const r0 = HALF_ROAD * K[n - 1]!, r1 = HALF_ROAD * K[n]!
-  const x0 = X[n - 1]! + off * r0, x1 = X[n]! + off * r1
+/** Part of the road, from slice `from` to slice `to` in one piece. */
+function band(g: Ctx, colour: string, from: number, to: number, off: number, wide: number): void {
   g.fillStyle = colour
   g.beginPath()
-  g.moveTo(x0 - wide * r0, Y[n - 1]!)
-  g.lineTo(x1 - wide * r1, Y[n]!)
-  g.lineTo(x1 + wide * r1, Y[n]!)
-  g.lineTo(x0 + wide * r0, Y[n - 1]!)
+  for (let n = from; n <= to; n++) g.lineTo(X[n]! + (off - wide) * HALF_ROAD * K[n]!, Y[n]!)
+  for (let n = to; n >= from; n--) g.lineTo(X[n]! + (off + wide) * HALF_ROAD * K[n]!, Y[n]!)
   g.fill()
 }
 
-function text(g: Ctx, words: string, x: number, y: number, size: number, align: CanvasTextAlign): void {
-  g.font = `880 expanded ${size}px 'Archivo Variable', sans-serif`
-  g.textAlign = align
-  g.lineJoin = 'round'
-  g.lineWidth = Math.max(4, size * 0.14)
-  g.strokeStyle = INK
-  g.strokeText(words, x, y)
-  g.fillStyle = PAPER
-  g.fillText(words, x, y)
-}
+const drawn = (n: number) => n > 1 && n <= SEE && Y[n]! < CLIP[n]!
 
 const cameraX = (me: Car) => me.x * HALF_ROAD * FOLLOW
 /** A place on the road beside or ahead of the car, once the slices are laid out. */
@@ -102,16 +92,23 @@ export function draw(g: Ctx, s: State, art: Art, _turn: Turn, side: Side): void 
     CLIP[n] = clip
     x += dx
     dx += here.curve
-    if (n < 2 || Y[n]! >= clip) continue
-    const far = n / SEE, odd = Math.floor(i / 3) % 2 === 0
+    if (n > 1 && Y[n]! < clip) clip = Y[n]!
+  }
+  // Slices that look the same are painted in one go, which is far quicker than one by one.
+  const stripe = (n: number) => Math.floor(Math.min(road.length - 1, base + n) / 3)
+  for (let n = 2; n <= SEE; n++) {
+    if (!drawn(n)) continue
+    const start = n, same = stripe(n), odd = same % 2 === 0, far = n / SEE
+    while (drawn(n + 1) && stripe(n + 1) === same) n++
     g.fillStyle = fade(odd ? '#4f5f58' : '#485850', far)
-    g.fillRect(-20, Y[n]!, W + 40, Math.min(clip, Y[n - 1]!) - Y[n]!)
-    band(g, fade('#a9a39a', far), n, 0, 1.22)
-    band(g, fade(odd ? PAPER : RED, far), n, 0, 1.07)
-    band(g, fade(odd ? '#474d5e' : '#434959', far), n, 0, 1)
-    if (i * SLICE >= FINISH && i * SLICE < FINISH + 5 * SLICE) for (let q = 0; q < 12; q++) if ((q + i) % 2) band(g, PAPER, n, q / 6 - 0.917, 1 / 12)
-    if (odd) for (const lane of [-1 / 3, 1 / 3]) band(g, fade(PAPER, far), n, lane, 0.018)
-    clip = Y[n]!
+    g.fillRect(-20, Y[n]!, W + 40, Math.min(CLIP[start]!, Y[start - 1]!) - Y[n]!)
+    band(g, fade('#a9a39a', far), start - 1, n, 0, 1.22)
+    band(g, fade(odd ? PAPER : RED, far), start - 1, n, 0, 1.07)
+    band(g, fade(odd ? '#474d5e' : '#434959', far), start - 1, n, 0, 1)
+    if (odd) for (const lane of [-1 / 3, 1 / 3]) band(g, fade(PAPER, far), start - 1, n, lane, 0.018)
+  }
+  for (let i = Math.max(FINISH / SLICE, base + 2); i < FINISH / SLICE + 5 && i <= base + SEE; i++) {
+    if (drawn(i - base)) for (let q = 0; q < 12; q++) if ((q + i) % 2) band(g, PAPER, i - base - 1, i - base, q / 6 - 0.917, 1 / 12)
   }
 
   const from = pos / SLICE - part
@@ -158,7 +155,8 @@ export function draw(g: Ctx, s: State, art: Art, _turn: Turn, side: Side): void 
   let next = 0
   for (let n = SEE - 1; n > 0; n--) {
     const { things } = road[Math.min(road.length - 1, base + n)]!
-    const hidden = CLIP[n]! < H
+    // Only what stands behind the top of a hill is cut off by it.
+    const hidden = CLIP[n]! < H && Y[n]! >= CLIP[n]!
     const due = next < cars.length && cars[next]!.n >= n
     if (!things.length && !due) continue
     if (hidden) {

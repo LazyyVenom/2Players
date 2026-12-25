@@ -1,6 +1,9 @@
+import { pace } from './pace.ts'
 import type { GameModule, Point, Side, Turn } from './types.ts'
 
 const MAX_DPR = 2
+/** The same as .pitch in the page's styles: it shows for a moment when the picture shakes. */
+const BEHIND = '#d3cfc1'
 
 /** Backing-store size and the centred, aspect-preserving transform for a CSS box. */
 export function fit(cssWidth: number, cssHeight: number, dpr: number, gameWidth: number, gameHeight: number) {
@@ -34,7 +37,7 @@ export class Stage<S, A> {
     this.game = game
     this.side = side
     this.canvas = canvas
-    const ctx = canvas.getContext('2d')
+    const ctx = canvas.getContext('2d', { alpha: false }) // a solid picture is quicker to put on screen
     if (!ctx) throw new Error('2D canvas is not available')
     this.ctx = ctx
     this.measure()
@@ -51,7 +54,8 @@ export class Stage<S, A> {
     if (this.canvas.width !== box.width) this.canvas.width = box.width
     if (this.canvas.height !== box.height) this.canvas.height = box.height
     ctx.setTransform(1, 0, 0, 1, 0, 0)
-    ctx.clearRect(0, 0, box.width, box.height)
+    ctx.fillStyle = BEHIND
+    ctx.fillRect(0, 0, box.width, box.height)
     ctx.save()
     const { scale: k, x, y } = box
     if (this.turn === 0) ctx.setTransform(k, 0, 0, k, x, y)
@@ -93,14 +97,16 @@ export class Stage<S, A> {
     const { clientWidth, clientHeight } = this.canvas
     if (!clientWidth || !clientHeight) return
     const { width, height, drag } = this.game.meta
+    const dpr = Math.min(window.devicePixelRatio, pace.sharpness)
     this.turn = drag && clientHeight > clientWidth ? (this.side === 0 ? -1 : 1) : 0
     this.box = this.turn === 0
-      ? fit(clientWidth, clientHeight, window.devicePixelRatio, width, height)
-      : fit(clientWidth, clientHeight, window.devicePixelRatio, height, width)
+      ? fit(clientWidth, clientHeight, dpr, width, height)
+      : fit(clientWidth, clientHeight, dpr, height, width)
     this.cssScale = this.box.scale * clientWidth / this.box.width
   }
 
-  private resize = () => {
+  /** Also called when the sharpness changes. */
+  resize = () => {
     this.measure()
     const change = this.box.scale / this.artScale
     if (!this.loading && (change > 1.25 || change < 0.6)) this.loadArt().catch(console.error)
