@@ -38,6 +38,7 @@ Node 24 or newer is needed to run the TypeScript server directly. In production 
 3. The browsers connect directly. The one who waited longest is the host, side 0, on the left.
 4. The host runs the simulation at 60 steps a second and sends snapshots at 30. The guest sends inputs and predicts ahead by replaying them.
 5. Chat goes over the same direct connection. The server never sees chat or gameplay.
+6. Browsers stay connected to the server while they play, so it can count people per game. The home page asks `/players` and shows the number only above 3.
 
 When two networks block a direct connection, the match goes through a relay (coturn) instead, still encrypted between the browsers. If that fails too, the players stay with the AI and the search goes on.
 

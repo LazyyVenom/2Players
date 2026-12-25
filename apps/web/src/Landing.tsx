@@ -6,6 +6,7 @@ import { games, type GameEntry } from './games.ts'
 import { fillScreen } from './phone.ts'
 import { Link } from './router.tsx'
 import { loadCharacter } from './storage.ts'
+import { usePlayers } from './usePlayers.ts'
 
 interface Props {
   nickname: string
@@ -21,6 +22,7 @@ const preload = (game: GameEntry) => {
 export function Landing({ nickname, onNickname }: Props) {
   const [game, setGame] = useState(games[0]!)
   const { meta } = game
+  const players = usePlayers()
   // A finger gives no warning before it taps, so the match is fetched once the page has settled.
   useEffect(() => {
     const timer = setTimeout(() => preload(game), 1200)
@@ -61,6 +63,7 @@ export function Landing({ nickname, onNickname }: Props) {
           </div>
           <div className="feature-art">
             <img src={svgUrl(game.art)} alt="" />
+            {players[meta.id] && <p className="feature-online">{players[meta.id]} online now</p>}
           </div>
         </section>
 
@@ -71,6 +74,7 @@ export function Landing({ nickname, onNickname }: Props) {
                 <button type="button" aria-pressed={g === game} onClick={() => setGame(g)}>
                   <img src={svgUrl(g.art)} alt="" />
                   {g.meta.name}
+                  {players[g.meta.id] && <span className="more-online">{players[g.meta.id]} online</span>}
                 </button>
               </li>
             ))}

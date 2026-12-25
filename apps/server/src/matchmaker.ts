@@ -46,6 +46,8 @@ export interface Client {
   /** Only used to find someone close by. */
   readonly country: string | undefined
   nickname: string
+  /** What they are playing or looking for online. Stays set during a match, when the server hears nothing. */
+  gameId: string | null
   state: State
   /** Place in line. Kept while a search continues after a failed pair. */
   order: number | null
@@ -74,6 +76,8 @@ const MAX_FAILURES_KEPT = 400
 const DOUBTFUL_AFTER = 20
 const DOUBTFUL_GAP_MS = 3_000
 const DOUBTFUL_MAX_WAIT_MS = 60_000
+/** A count of players this low is not given out. */
+const HIDDEN_UP_TO = 3
 const FORGET_ADDRESS_MS = 10 * 60_000
 
 export class Matchmaker {
@@ -103,7 +107,7 @@ export class Matchmaker {
       if (addressKey !== undefined) this.addresses.set(addressKey, address)
     }
     address.sockets++
-    const client: Client = { id, address, send, country, nickname: '', state: IDLE, order: null, failures: new Map(), lastOpponent: null }
+    const client: Client = { id, address, send, country, nickname: '', gameId: null, state: IDLE, order: null, failures: new Map(), lastOpponent: null }
     this.clients.set(id, client)
     return client
   }
@@ -143,6 +147,13 @@ export class Matchmaker {
     return sizes
   }
 
+  /** People online in each game. Games with too few are left out, so an empty hall is never announced. */
+  players(): Record<string, number> {
+    const counts: Record<string, number> = {}
+    for (const { gameId } of this.clients.values()) if (gameId) counts[gameId] = (counts[gameId] ?? 0) + 1
+    return Object.fromEntries(Object.entries(counts).filter(([, n]) => n > HIDDEN_UP_TO))
+  }
+
   handle(client: Client, message: ClientMessage): void {
     switch (message.t) {
       case 'search':
@@ -150,6 +161,7 @@ export class Matchmaker {
       case 'cancel':
         this.leave(client)
         this.endSearch(client)
+        client.gameId = null
         return
       case 'invite:create':
         return this.createInvite(client, message.gameId, message.nickname)
@@ -174,6 +186,7 @@ export class Matchmaker {
   private search(client: Client, gameId: string, nickname: string): void {
     if (!this.isKnownGame(client, gameId)) return
     client.nickname = nickname
+    client.gameId = gameId
     if (client.state.kind === 'queued' && client.state.gameId === gameId) {
       client.send({ t: 'searching', gameId })
       return
@@ -226,6 +239,7 @@ export class Matchmaker {
     if (!this.isKnownGame(client, gameId)) return
     this.leave(client)
     client.nickname = nickname
+    client.gameId = gameId
     client.order = null
     const code = randomBytes(16).toString('base64url')
     const timer = setTimeout(() => {
@@ -246,6 +260,7 @@ export class Matchmaker {
     }
     this.leave(client)
     client.nickname = nickname
+    client.gameId = invite.gameId
     client.order = null
     this.startMatch(invite.owner, client, 'invite', invite.gameId, invite)
   }

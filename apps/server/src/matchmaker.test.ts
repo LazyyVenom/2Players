@@ -214,6 +214,19 @@ describe('invites', () => {
   })
 })
 
+it('counts the people in a game, during a match too, and says nothing while there are only a few', () => {
+  const [a, b, c, d] = [player(), player(), player(), player()]
+  search(a, b, c)
+  report(a, true)
+  report(b, true)
+  player() // connected, but not playing
+  expect(mm.players()).toEqual({})
+  invite(d)
+  expect(mm.players()).toEqual({ [gameId]: 4 })
+  cancel(c)
+  expect(mm.players()).toEqual({})
+})
+
 it('holds nothing, including timers, after everyone has gone', () => {
   const players = Array.from({ length: 6 }, player)
   const [a, b, c, d, e, f] = players as [Player, Player, Player, Player, Player, Player]

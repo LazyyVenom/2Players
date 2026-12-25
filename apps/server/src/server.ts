@@ -26,6 +26,7 @@ const defaults = {
   inviteTtlMs: 30 * 60_000,
   matchTimeoutMs: LIMITS.connectTimeoutMs + 5_000,
   statsIntervalMs: 60_000,
+  playersMaxAgeMs: 5_000,
   shutdownGraceMs: 2_000,
   /** Makes a relay login for one player. Without it, pairs can only connect directly. */
   relay: undefined as (() => Relay) | undefined,
@@ -45,7 +46,19 @@ export async function startServer(options: ServerOptions = {}) {
   const matchmaker = new Matchmaker(config)
   const awaitingPong = new WeakSet<WebSocket>()
 
+  let players = { body: '{}', at: -Infinity }
+  /** Counted at most once every few seconds, however many people ask. */
+  function playersNow(): string {
+    const now = performance.now()
+    if (now - players.at > config.playersMaxAgeMs) players = { body: JSON.stringify(matchmaker.players()), at: now }
+    return players.body
+  }
+
   const http = createServer({ headersTimeout: 10_000, requestTimeout: 10_000 }, (req, res) => {
+    if (req.method === 'GET' && req.url === '/players') {
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(playersNow())
+      return
+    }
     const healthy = req.method === 'GET' && req.url === '/healthz'
     res.writeHead(healthy ? 200 : 404, { 'content-type': 'text/plain' }).end(healthy ? 'ok' : 'not found')
   })
