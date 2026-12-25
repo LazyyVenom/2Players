@@ -5,6 +5,7 @@ import { loadAdult, saveAdult } from '../storage.ts'
 import { iceServers, wsUrl } from './config.ts'
 import { initFlow, onlineRequest, reduce, type Intent } from './flow.ts'
 import { useChat } from './useChat.ts'
+import { useVisible } from './useVisible.ts'
 
 /** Connects the pure flow to the matchmaker and the current peer. */
 export function useMatch(o: { gameId: string; start: Intent; nickname: string }) {
@@ -40,7 +41,10 @@ export function useMatch(o: { gameId: string; start: Intent; nickname: string })
   }, [])
 
   const request = onlineRequest(state)
-  const kind = request?.kind
+  // A hidden page cannot play, so it must not be paired: the other player would only wait for it.
+  // An invite stays open, since its link is sent from another tab or app.
+  const visible = useVisible()
+  const kind = request?.kind === 'public' && !visible ? undefined : request?.kind
   const code = request?.kind === 'join' ? request.code : ''
   useEffect(() => {
     const mm = matchmaker.current

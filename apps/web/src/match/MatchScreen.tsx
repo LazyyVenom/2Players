@@ -17,6 +17,7 @@ import { findGame, type GameEntry } from '../games.ts'
 import { buzz } from '../phone.ts'
 import { Link, navigate } from '../router.tsx'
 import { loadCharacter, loadMuted, saveMuted } from '../storage.ts'
+import { Away } from './Away.tsx'
 import { Board } from './Board.tsx'
 import { InviteDialog, ProblemDialog } from './dialogs.tsx'
 import type { Intent } from './flow.ts'
@@ -314,10 +315,7 @@ export default function MatchScreen(props: { gameId: string; start: Intent; nick
             )}
             {phase === 'online' && view?.paused === 'opponent-away' && (
               <Board picture={picture(cast[1 - mySide])}>
-                <div role="status">
-                  <h2>Waiting</h2>
-                  <p>{themName} is away. The match ends after 10 seconds.</p>
-                </div>
+                <Away name={themName} />
               </Board>
             )}
             {online && !over && (
